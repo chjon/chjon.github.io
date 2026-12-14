@@ -1,0 +1,327 @@
+{
+  "infobox": {
+    "github": {
+      "name": "github.com/chjon",
+      "link": "https://github.com/chjon",
+      "icon": "/assets/octocat.svg",
+      "iconSize": "16pt",
+      "descriptor": "Github logo"
+    },
+    "email": {
+      "name": "chjon@proton.me",
+      "link": "mailto:chjon@proton.me",
+      "icon": "/assets/mail.svg",
+      "iconSize": "16pt",
+      "descriptor": "Email icon"
+    },
+    "linkedin": {
+      "name": "linkedin.com/in/chjon",
+      "link": "https://www.linkedin.com/in/chjon/",
+      "icon": "/assets/linkedin.svg",
+      "iconSize": "16pt",
+      "descriptor": "LinkedIn icon"
+    },
+    "phone": {
+      "name": "(647) 786 - 9368",
+      "icon": "/assets/phone.svg",
+      "iconSize": "16pt",
+      "descriptor": "Phone icon"
+    },
+    "website": {
+      "name": "jonathanchung.xyz",
+      "link": "https://jonathanchung.xyz/",
+      "icon": "/assets/web.svg",
+      "iconSize": "16pt",
+      "descriptor": "Website icon"
+    }
+  },
+  "headline": "Former Software Engineer changing careers to study Botany",
+  "experience1": [
+    {
+      "name": "Volunteer Software Developer",
+      "details": "Wilderness Union",
+      "location": "Toronto, ON",
+      "date": "2025-04 &#x2011;&nbsp;Present",
+      "stack": ["typescript", "react", "postgresql"],
+      "content": "Building trip administration and communication software for an outdoor adventure company",
+      "content-list": [
+        "Led the development of a tool to facilitate communication to trip attendees via email and Discord"
+      ]
+    },
+    {
+      "name": "Software Engineer II",
+      "details": "Coalition Inc.",
+      "location": "Toronto, ON",
+      "date": "2025-07 &#x2011;&nbsp;2026-08",
+      "stack": ["python", "postgresql"],
+      "content": "Backend server development for a cyber-insurance underwriting workbench platform",
+      "content-list": [
+        "Optimized the data processing pipeline to reduce underwriter wait times by over 95%",
+        "Implemented REST API endpoints to support business needs, including a comments system, presentation of privacy and vulnerability scan discoveries, and AI classifier feedback collection",
+        "Created tools for migrating data from Jira, Salesforce, and the legacy format into the new platform"
+      ]
+    },
+    {
+      "name": "Software Engineer",
+      "details": "Lorica Cybersecurity",
+      "location": "Toronto, ON",
+      "date": "2023-09 &#x2011;&nbsp;2025-05",
+      "stack": ["c++17", "typescript", "python", "rust"],
+      "content": "R&D for applications of Fully Homomorphic Encryption (FHE) and Confidential Computing",
+      "content-list": [
+        "Designed a new algorithm for performing regex search with FHE, a key feature for the product",
+        "Led refactoring of TypeScript/WebAssembly FHE libraries and development of APIs and SDK",
+        "Developed a minification tool for the Rego policy language to reduce file sizes by over 90%",
+        "Designed a data format and implemented parallel AWS S3 object read/write for encrypted data"
+      ]
+    },
+    {
+      "name": "Research Assistant",
+      "details": "University of Waterloo",
+      "location": "Waterloo, ON",
+      "date": "2019-09 &#x2011;&nbsp;2023-08",
+      "stack": ["c++17", "c", "python"],
+      "content": "Empirical CS research in automating the Boolean Satisfiability Problem, advised by Dr. Vijay Ganesh",
+      "content-list": [
+        "Led the design and implementation of an advanced class of SAT solvers using Extended Resolution",
+        "Advised undergraduate students on the design and implementation of parallelization and machine learning techniques for Satisfaction-Driven Clause Learning SAT solvers"
+      ]
+    }
+  ],
+  "experience2": [
+    {
+      "name": "Teaching Assistant",
+      "details": "University of Waterloo",
+      "location": "Waterloo, ON",
+      "date": "2023-01 &#x2011;&nbsp;2023-08",
+      "stack": ["rust", "cuda", "python"],
+      "content": "Teaching and grading for ECE459 (Programming for Performance) and ECE208 (Discrete Math II)",
+      "content-list": [
+        "Assisted in teaching Rust and CUDA basics and created automated grading scripts for ECE459",
+        "Graded assignments and prepared and taught tutorial sessions for 150+ students in ECE208"
+      ]
+    },
+    {
+      "name": "CAD Software Architecture Intern",
+      "details": "NVIDIA Corp.",
+      "location": "Santa Clara, CA",
+      "date": "2020-05 &#x2011;&nbsp;2020-08",
+      "stack": ["c++14", "python", "perl"],
+      "content": "Developed features and implemented optimizations in C++ for GPU performance analysis tools",
+      "content-list": [
+        "Profiled application using tools such as perf and cachegrind to identify performance bottlenecks",
+        "Parallelized computation and file I/O operations to speed up overall execution time by 2.5x"
+      ]
+    },
+    {
+      "name": "Software Development Intern",
+      "details": "Darkvision Technologies Inc.",
+      "location": "Vancouver, BC",
+      "date": "2019-09 &#x2011;&nbsp;2019-12",
+      "stack": ["c++14", "directx12"],
+      "content": "Developed data visualization tools and features in C++ for an ultrasound-based 3D imaging device",
+      "content-list": [
+        "Implemented a tiled HEVC video codec to speed up GPU encoding, increasing throughput by 4x",
+        "Migrated CPU-based visualization tool to DirectX 12, improving performance and maintainability"
+      ]
+    },
+    {
+      "name": "Game Programmer Intern",
+      "details": "Behaviour Interactive",
+      "location": "Montreal, QC",
+      "tagline": "Implemented backend features for multiple video games using TypeScript with Node.js",
+      "date": "2019-01 &#x2011;&nbsp;2019-04",
+      "stack": ["typescript", "python"],
+      "content": "Implemented backend features for multiple video games using TypeScript with Node.js",
+      "content-list": [
+        "Designed a rich presence system to broadcast and log player activity with Redis and DynamoDB",
+        "Implemented first-party microtransactions for purchasing game items using Nintendo's REST API"
+      ]
+    },
+    {
+      "name": "Software Developer Intern",
+      "details": "Universe Projects Inc.",
+      "location": "Toronto, ON",
+      "date": "2018-05 &#x2011;&nbsp;2018-08",
+      "stack": ["java", "kotlin"],
+      "content": "Added features and improved infrastructure for a cross-platform Java video game",
+      "content-list": [
+        "Prototyped game item collection infrastructure and developed particle effects and quest systems"
+      ]
+    }
+  ],
+  "education": [
+    {
+      "name": "Non-degree Student",
+      "details": "Biology",
+      "location": "University of Toronto",
+      "content-list": [
+        "Enrolled in additional biology courses before pursuing graduate school"
+      ],
+      "date": "2026-09 &#x2011;&nbsp;Present"
+    },
+    {
+      "name": "MITx Online Certificate",
+      "details": "7.00x: Introduction to Biology - The Secret of Life",
+      "location": "MITx Online",
+      "grade": "GPA: 92.0",
+      "content-list": [
+        "Exploring the secret of life through the basics of biochemistry, genetics, molecular biology, recombinant DNA, genomics and rational medicine"
+      ],
+      "date": "2026-02 &#x2011;&nbsp;2026-06"
+    },
+    {
+      "name": "Master of Applied Science",
+      "details": "Electrical and Computer Engineering",
+      "location": "University of Waterloo",
+      "grade": "CGPA: 95.5",
+      "content-list": [
+        "NSERC Canada Graduate Scholarship - Master's",
+        "Engineering Excellence Fellowship",
+        "President's Graduate Scholarship",
+        "Dean's Entrance Award"
+      ],
+      "date": "2022-09 &#x2011;&nbsp;2023-08"
+    },
+    {
+      "name": "Bachelor of Applied Science",
+      "details": "Honours Computer Engineering",
+      "location": "University of Waterloo",
+      "grade": "CGPA: 91.9",
+      "content-list": [
+        "Dean's Honour's List",
+        "NSERC Undergraduate Student Research Award",
+        "President's Scholarship"
+      ],
+      "date": "2017-09 &#x2011;&nbsp;2022-04"
+    }
+  ],
+  "publications": [
+    {
+      "name": "Improving and Understanding the Power of Satisfaction-Driven Clause Learning",
+      "details": "https://jair.org/index.php/jair/article/view/18286/27211",
+      "location": "JAIR 2025",
+      "date": "2025"
+    },
+    {
+      "name": "Extended Resolution Clause Learning via Dual Implication Points",
+      "details": "https://arxiv.org/abs/2406.14190",
+      "location": "arXiv 2024",
+      "date": "2024"
+    },
+    {
+      "name": "A Reinforcement Learning based Reset Policy for CDCL SAT Solvers",
+      "details": "https://arxiv.org/abs/2404.03753",
+      "location": "arXiv 2024",
+      "date": "2024"
+    },
+    {
+      "name": "Prioritized Unit Propagation and Extended Resolution Techniques for SAT Solvers",
+      "details": "https://uwspace.uwaterloo.ca/items/b9fd3615-1cc7-4120-bb9d-883c85fd3c7a",
+      "location": "*Master's Thesis*",
+      "date": "2023"
+    },
+    {
+      "name": "Learning Shorter Redundant Clauses in SDCL Using MaxSAT",
+      "details": "https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.SAT.2023.18",
+      "location": "SAT 2023",
+      "date": "2023"
+    },
+    {
+      "name": "On the Hierarchical Structure of Practical Boolean Formulas",
+      "details": "https://link.springer.com/chapter/10.1007/978-3-030-80223-3_25",
+      "location": "SAT 2021",
+      "date": "2021"
+    }
+  ],
+  "projects": [
+    {
+      "name": "photonic-polycast",
+      "link": "https://github.com/chjon/photonic-polycast",
+      "icon": {
+        "loc": "/assets/octocat.svg",
+        "size": "16pt",
+        "descriptor": "Github logo"
+      },
+      "details": "GPU accelerated raytracing",
+      "date": "2023",
+      "stack": ["cuda", "c++17"]
+    },
+    {
+      "name": "xMaple\\*",
+      "link": "https://github.com/chjon/xMapleSAT",
+      "icon": {
+        "loc": "/assets/octocat.svg",
+        "size": "16pt",
+        "descriptor": "Github logo"
+      },
+      "details": "A framework for developing Extended Resolution SAT solvers",
+      "date": "2023",
+      "stack": ["c++17"]
+    },
+    {
+      "name": "UnitConvertor",
+      "link": "https://github.com/chjon/UnitConvertor",
+      "icon": {
+        "loc": "/assets/octocat.svg",
+        "size": "16pt",
+        "descriptor": "Github logo"
+      },
+      "details": "Scientific expression evaluator with automatic unit conversion",
+      "date": "2020",
+      "stack": ["python"]
+    },
+    {
+      "name": "InfiniteChess",
+      "link": "https://github.com/chjon/InfiniteChess",
+      "icon": {
+        "loc": "/assets/octocat.svg",
+        "size": "16pt",
+        "descriptor": "Github logo"
+      },
+      "details": "Data-driven fairy chess on an infinite board",
+      "date": "2019",
+      "stack": ["c++14", "opengl"]
+    }
+  ],
+  "skills": [
+    {
+      "name": "Office",
+      "stack": ["Google Sheets, Docs, Slides"],
+      "display": false
+    },
+    {
+      "name": "Programming languages",
+      "stack": ["C/C++", "Python", "TypeScript", "Rust", "CUDA", "Java"],
+      "display": true
+    },
+    {
+      "name": "Human languages",
+      "stack": ["English", "Cantonese", "German"],
+      "display": true
+    },
+    {
+      "name": "Web",
+      "stack": ["HTML", "CSS", "JavaScript", "REST"],
+      "display": true
+    },
+    {
+      "name": "Tools",
+      "stack": ["git", "Linux", "bash", "perf", "valgrind", "gcc", "clang"],
+      "display": true
+    },
+    {
+      "name": "Technologies",
+      "stack": [
+        "Docker",
+        "Kubernetes",
+        "S3",
+        "DynamoDB",
+        "PostgreSQL",
+        "React",
+        "ImGui"
+      ],
+      "display": true
+    }
+  ]
+}

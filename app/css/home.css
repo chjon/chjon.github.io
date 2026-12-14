@@ -1,0 +1,301 @@
+@import "tailwindcss";
+
+:root {
+  --accent-color: rgb(17, 121, 17);
+  --accent-dark-color: rgb(9, 82, 9);
+  --background-color: rgb(200, 234, 200);
+  --background-dark-color: rgb(183, 224, 183);
+  --background-leaf-size: 6rem;
+  --background-leaf-min-spacing: 2rem;
+  --carousel-width: 10rem;
+}
+
+#greeting {
+  font-size: 4rem;
+  color: white;
+  padding: 2rem;
+  /* border: 1px solid white; */
+  border-radius: 4rem;
+}
+
+.header {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+
+  background-color: var(--accent-color);
+}
+
+body {
+  background: var(--background-color);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.body-container {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  max-width: 46rem;
+  height: 100%;
+  padding: 1rem 0rem;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+
+  background: white;
+
+  border: 1px solid var(--accent-color);
+  border-radius: 1.5rem;
+  padding: 1.5rem;
+  margin: 1rem 0rem;
+  width: 100%;
+  z-index: 1;
+}
+.card > p {
+  font-size: larger;
+  margin-bottom: 1rem;
+}
+
+.button-bar {
+  padding: 0.5rem;
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+}
+.button {
+  padding: 1rem 2rem;
+  color: white;
+  background: var(--accent-color);
+  border-radius: 2rem;
+  user-select: none;
+}
+.button:hover {
+  background: var(--accent-dark-color);
+}
+
+/* Slider adapted from https://css-tricks.com/css-only-carousel/ */
+.slider {
+  text-align: center;
+  overflow: hidden;
+}
+.slides {
+  display: flex;
+  width: var(--carousel-width);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.slides::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+.slides::-webkit-scrollbar-track {
+  background: transparent;
+}
+.slides > div {
+  scroll-snap-align: start;
+  flex-shrink: 0;
+  width: var(--carousel-width);
+  transform-origin: center center;
+  transform: scale(1);
+  transition: transform 0.5s;
+  position: relative;
+
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+.slide-nav {
+  background: var(--accent-color);
+  color: white;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 1rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  user-select: none;
+  cursor: pointer;
+}
+.slide-nav:hover {
+  background: var(--accent-dark-color);
+}
+.slide-button {
+  display: inline-flex;
+  width: 0.7rem;
+  height: 0.7rem;
+  text-decoration: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  margin: 0 0.5rem 0.5rem 0;
+  position: relative;
+  user-select: none;
+  cursor: pointer;
+}
+.slide-button-active {
+  background: var(--accent-color);
+}
+.slide-button-inactive {
+  background: var(--background-color);
+}
+
+.slide-button-inactive:hover {
+  background: var(--background-dark-color);
+}
+
+.slide-button:focus {
+  background: #000;
+}
+.slide-text {
+  font-size: larger;
+}
+.slide-emoji {
+  font-size: 100px;
+  user-select: none;
+}
+
+.background-tiles {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+
+  display: grid;
+  grid-template-columns: repeat(10, minmax(calc(1.5 * var(--background-leaf-size)), 1fr));
+  justify-items: center;
+  
+  z-index: -1;
+  margin-left: 2.5%;
+  user-select: none;
+}
+.background-tiles > .leaf:nth-child(20n+1),
+.background-tiles > .leaf:nth-child(20n+2),
+.background-tiles > .leaf:nth-child(20n+3),
+.background-tiles > .leaf:nth-child(20n+4),
+.background-tiles > .leaf:nth-child(20n+5),
+.background-tiles > .leaf:nth-child(20n+6),
+.background-tiles > .leaf:nth-child(20n+7),
+.background-tiles > .leaf:nth-child(20n+8),
+.background-tiles > .leaf:nth-child(20n+9),
+.background-tiles > .leaf:nth-child(20n+10)
+{
+  margin-left: -100%;
+}
+
+.background-tiles > .leaf {
+  border-radius: var(--background-leaf-size);
+  filter: invert(99%) sepia(78%) saturate(446%) hue-rotate(49deg)
+    brightness(92%) contrast(89%);
+  width: calc(var(--background-leaf-size) + var(--background-leaf-min-spacing));
+  height: calc(var(--background-leaf-size) + var(--background-leaf-min-spacing));
+  padding: calc(0.5 * var(--background-leaf-min-spacing));
+}
+.background-tiles > .leaf-selected {
+  box-shadow: 0px 0px 20px 10px black;
+}
+
+.leaf-gallery {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-around;
+}
+.leaf-gallery-item {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  margin: calc(0.5rem - 1px) calc(0.25rem - 1px);
+  border: 1px solid var(--background-color);
+  border-radius: 1rem;
+  text-wrap: nowrap;
+}
+.leaf-gallery-item > .leaf {
+  width: var(--background-leaf-size);
+  height: var(--background-leaf-size);
+  margin: 1rem;
+  user-select: none;
+  cursor: crosshair;
+}
+.leaf-gallery-item > .leaf-inactive {
+  filter: invert(82%) sepia(37%) saturate(156%) hue-rotate(71deg) brightness(105%) contrast(87%);
+}
+.leaf-gallery-item > .leaf-inactive:hover {
+  filter: invert(99%) sepia(78%) saturate(446%) hue-rotate(49deg)
+    brightness(92%) contrast(89%);
+}
+.leaf-gallery-item > .leaf-active {
+  filter: invert(16%) sepia(86%) saturate(6717%) hue-rotate(110deg) brightness(99%) contrast(87%);
+}
+.leaf-gallery-item > .leaf-active:hover {
+  filter: invert(11%) sepia(98%) saturate(3596%) hue-rotate(102deg) brightness(95%) contrast(93%);
+}
+.leaf-gallery-item-latin {
+  background: var(--background-color);
+  color: black;
+  width: 100%;
+  text-align: center;
+  padding: 0 0.5rem;
+}
+.leaf-gallery-item-common {
+  background: var(--accent-color);
+  color: white;
+  width: 100%;
+  text-align: center;
+  padding: 0 0.5rem;
+  border-bottom-left-radius: 0.5rem;
+  border-bottom-right-radius: 0.5rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.3rem;
+}
+.leaf-gallery-item-label {
+  width: 100%;
+}
+.leaf-gallery-item-label:hover {
+  .leaf-gallery-item-latin {
+    text-decoration-line: underline;
+  }
+  .leaf-gallery-item-common {
+    text-decoration-line: underline;
+  }
+}
+
+.link-indicator {
+  width: 0.8rem;
+  height: 0.8rem;
+  filter: invert(1);
+}
+
+@media (min-width: 46rem) {
+  .card {
+    border-radius: 3rem;
+    padding: 3rem;
+  }
+
+  .leaf-gallery-item {
+    margin: calc(0.5rem - 1px);;
+  }
+}
+
+/* Don't need button navigation */
+@supports (scroll-snap-type) {
+  .slide-button {
+    display: none;
+  }
+}
