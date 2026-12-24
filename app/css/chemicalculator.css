@@ -69,3 +69,31 @@ body {
   display: flex;
   gap: 10px;
 }
+
+/* Reaction balancer */
+
+.reactionStep {
+  display: flex;
+  gap: 10px;
+}
+
+.formulaDisplay {
+  height: calc(0.5 * var(--elementSize));
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.reactantButtonBar {
+  display: flex;
+  flex-direction: column;
+  gap: calc(0.05 * var(--elementSize));
+}
+
+.buttonAddReactant {
+  height: calc(0.5 * var(--elementSize));
+}
+
+.buttonRemoveReactant {
+  height: calc(0.2 * var(--elementSize));
+}

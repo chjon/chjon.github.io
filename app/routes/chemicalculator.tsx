@@ -311,9 +311,104 @@ function MolarMassCalculator() {
   </>
 }
 
+function ReactionStep(
+  {
+    reactants,
+    setReactants,
+  }: {
+    reactants: Array<Formula | null>,
+    setReactants: React.Dispatch<React.SetStateAction<Array<Formula | null>>>,
+  }
+) {
+  const [reactantStrs, setReactantStrs] = useState([] as Array<string>);
+  return <div className="reactionStep">
+    <button
+      className="buttonAddReactant"
+      onClick={() => {
+        setReactantStrs(["", ...reactantStrs]);
+        setReactants([null, ...reactants]);
+      }}
+    >+</button>
+    {
+      reactants.map((reactant, i) => {
+        const updateReactant = (newFormulaStr: string) => {
+          let parsedFormula: Formula | null = null;
+          try {
+            parsedFormula = stringToFormula(newFormulaStr);
+            console.log(parsedFormula);
+          } catch (err) {
+            console.log(`Could not parse ${newFormulaStr}`);
+          }
+          setReactants(reactants.slice(0, i).concat([parsedFormula]).concat(reactants.slice(i + 1)));
+        };
+
+        return <>
+          <div className="formulaIO">
+            <div className="formulaDisplay">{
+              reactant
+                ? <p dangerouslySetInnerHTML={{__html:
+                  reactant.toString().replaceAll(/_(\d+)/g, "<sub>$1</sub>")
+                }}/>
+                : <p>Err</p>
+            }</div>
+            
+            <input type="text"
+              value={reactantStrs[i]}
+              onChange={(e) => {
+                setReactantStrs(reactantStrs.slice(0, i).concat([e.target.value]).concat(reactantStrs.slice(i + 1)));
+              }}
+              onKeyDown={(e) => {
+                if (e.key == "Enter")
+                  updateReactant(reactantStrs[i]);
+              }}
+              onBlur={(e) => updateReactant(reactantStrs[i])}
+            />
+
+            <button
+              className="buttonRemoveReactant"
+              onClick={() => {
+                setReactantStrs(reactantStrs.slice(0, i).concat(reactantStrs.slice(i + 1)))
+                setReactants(reactants.slice(0, i).concat(reactants.slice(i + 1)))
+              }}
+            >-</button>
+          </div>
+            
+          <button
+            className="buttonAddReactant"
+            onClick={() => {
+              setReactantStrs(reactantStrs.slice(0, i + 1).concat([""]).concat(reactantStrs.slice(i + 1)));
+              setReactants(reactants.slice(0, i + 1).concat([null]).concat(reactants.slice(i + 1)));
+            }}
+          >+</button>
+        </>
+      })
+    }
+  </div>
+}
+
+function ReactionBalancer() {
+  const [reactants, setReactants] = useState([] as Array<Formula | null>);
+  const [products, setProducts] = useState([] as Array<Formula | null>);
+
+  return <>
+    <h1>Reaction Balancer</h1>
+    <p>Reactants: </p>
+    <ReactionStep
+      reactants={reactants}
+      setReactants={setReactants}
+    />
+    <p>Products: </p>
+    <ReactionStep
+      reactants={products}
+      setReactants={setProducts}
+    />
+  </>
+}
+
 export default function Chemicalculator() {
   return <>
     <PeriodicTable />
-    <MolarMassCalculator/>
+    <MolarMassCalculator />
+    <ReactionBalancer />
   </>
 }
