@@ -370,8 +370,8 @@ function ReactionStep(
         };
 
         const coeffToString = (coeff: Fraction) => {
-          if (coeff.denominator > 1n) return coeff.toString();
-          if (coeff.numerator > 1n) return `${coeff.sign * coeff.numerator}`;
+          if (coeff.denominator != 1n) return coeff.toString();
+          if (coeff.numerator != 1n) return `${coeff.sign * coeff.numerator}`;
           return "";
         }
 
