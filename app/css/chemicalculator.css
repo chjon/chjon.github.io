@@ -1,0 +1,100 @@
+:root {
+  --elementMargin: 1px;
+  --elementSize: calc(min(100vw/32, 100vh/7) - 2 * var(--elementMargin));
+  --elementBackgroundColour: #EEEEEE;
+}
+
+body {
+  padding: 0;
+  margin: 0;
+}
+
+/* Periodic table */
+
+.ptableRow {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  width: 100%;
+
+  .wrapper {
+    display: flex;
+  }
+}
+
+.elementDisplay {
+  position: relative;
+  width: var(--elementSize);
+  height: var(--elementSize);
+  border-radius: calc(0.1 * var(--elementSize));
+  background-color: var(--elementBackgroundColour);
+  margin: var(--elementMargin);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  user-select: none;
+}
+
+.elementDisplay:hover {
+  background-color: #EEEECC;
+}
+
+.elementAtomicNumber {
+  position: absolute;
+  font-size: calc(0.15 * var(--elementSize));
+  padding: 0;
+  margin: 0;
+  top: calc(0.05 * var(--elementSize));
+  left: calc(0.05 * var(--elementSize));
+}
+
+.elementSymbol {
+  position: absolute;
+  font-size: calc(0.3 * var(--elementSize));
+  padding: 0;
+  margin: 0;
+}
+
+.elementName {
+  position: absolute;
+  font-size: calc(0.12 * var(--elementSize));
+  padding: 0;
+  margin: 0;
+  bottom: calc(0.05 * var(--elementSize));
+}
+
+/* Molar mass calculator */
+
+.formRow {
+  display: flex;
+  gap: 10px;
+}
+
+/* Reaction balancer */
+
+.reactionStep {
+  display: flex;
+  gap: 10px;
+}
+
+.formulaDisplay {
+  height: calc(0.5 * var(--elementSize));
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: calc(0.05 * var(--elementSize));
+}
+
+.reactantButtonBar {
+  display: flex;
+  flex-direction: column;
+  gap: calc(0.05 * var(--elementSize));
+}
+
+.buttonAddReactant {
+  height: calc(0.5 * var(--elementSize));
+}
+
+.buttonRemoveReactant {
+  height: calc(0.2 * var(--elementSize));
+}
