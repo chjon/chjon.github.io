@@ -83,11 +83,21 @@ export class Fraction {
     return Fraction.multiply(a, Fraction.multiplicativeInverse(b));
   }
 
+  static equals(a: Fraction, b: Fraction): boolean {
+    return (
+      a._sign == b._sign &&
+      a._numerator == b._numerator &&
+      a._denominator == b._denominator
+    );
+  }
+
   static lessThan(a: Fraction, b: Fraction): boolean {
-    return Fraction.subtract(a, b)._sign < 0;
+    const diff = Fraction.subtract(a, b);
+    return diff._sign < 0 && diff._numerator != 0n;
   }
 
   static greaterThan(a: Fraction, b: Fraction): boolean {
-    return Fraction.subtract(a, b)._sign > 0;
+    const diff = Fraction.subtract(a, b);
+    return diff._sign > 0 && diff._numerator != 0n;
   }
 }

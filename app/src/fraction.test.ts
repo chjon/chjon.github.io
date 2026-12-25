@@ -98,3 +98,37 @@ describe("fraction division", () => {
     expect(c.denominator).toEqual(e.denominator);
   });
 });
+
+describe("fraction comparison", () => {
+  it("should work for equivalent fractions", () => {
+    const a = new Fraction(1n, 2n);
+    const b = new Fraction(2n, 4n);
+    expect(Fraction.equals(a, b)).toBeTruthy();
+    expect(Fraction.lessThan(a, b)).toBeFalsy();
+    expect(Fraction.greaterThan(a, b)).toBeFalsy();
+  });
+
+  it("should depend on sign", () => {
+    const a = new Fraction(1n, 2n);
+    const b = new Fraction(-2n, 4n);
+    expect(Fraction.equals(a, b)).toBeFalsy();
+    expect(Fraction.lessThan(a, b)).toBeFalsy();
+    expect(Fraction.greaterThan(a, b)).toBeTruthy();
+  });
+
+  it("should depend on numerator when denominators are equal", () => {
+    const a = new Fraction(1n, 3n);
+    const b = new Fraction(2n, 3n);
+    expect(Fraction.equals(a, b)).toBeFalsy();
+    expect(Fraction.lessThan(a, b)).toBeTruthy();
+    expect(Fraction.greaterThan(a, b)).toBeFalsy();
+  });
+
+  it("should depend on denominator when numerators are equal", () => {
+    const a = new Fraction(1n, 2n);
+    const b = new Fraction(1n, 3n);
+    expect(Fraction.equals(a, b)).toBeFalsy();
+    expect(Fraction.lessThan(a, b)).toBeFalsy();
+    expect(Fraction.greaterThan(a, b)).toBeTruthy();
+  });
+});
