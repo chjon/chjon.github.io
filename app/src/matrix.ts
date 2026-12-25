@@ -2,7 +2,7 @@ import { Fraction } from "./fraction";
 
 type MatrixInitializer = "ZERO" | "IDENTITY" | "LAZY";
 
-const Fractions = {
+export const Fractions = {
   ZERO: new Fraction(0n, 1n),
   ONE: new Fraction(1n, 1n),
 };
@@ -18,9 +18,13 @@ export class Matrix {
     if (numCols <= 0) throw new Error(`Expected numCols to be positive; got ${numCols}`);
     this.numRows = numRows;
     this.numCols = numCols;
-    this.data = new Array(this.numRows * this.numCols);
+    
+    if (matrixInitializer == "LAZY") {
+      this.data = [];
+      return;
+    }
 
-    if (matrixInitializer == "LAZY") return;
+    this.data = new Array(this.numRows * this.numCols);
     this.data.fill(Fractions.ZERO);
 
     if (matrixInitializer == "IDENTITY")
@@ -139,6 +143,22 @@ export class Matrix {
     inverse.numRows = inverse.numCols;
 
     return { inverse, free };
+  }
+
+  static multiply(a: Matrix, b: Matrix) {
+    if (a.numCols != b.numRows)
+      throw new Error(`Matrix multiplication requires a.numCols == b.numRows; got matrices of dimensions [${a.numRows}*${a.numCols}] and [${b.numRows}*${b.numCols}]`);
+
+    const result = new Matrix(a.numRows, b.numCols);
+    for (let r = 0; r < result.numRows; r++) {
+      for (let c = 0; c < result.numCols; c++) {
+        for (let i = 0; i < a.numCols; i++) {
+          result.set(r, c, Fraction.add(result.get(r, c), Fraction.multiply(a.get(r, i), b.get(i, c))));
+        }
+      }
+    }
+
+    return result;
   }
 }
 

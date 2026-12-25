@@ -1,10 +1,7 @@
+import { gcd } from "./math";
+
 function abs(a: bigint) {
   return a > 0 ? a : -a;
-}
-
-function gcd(a: bigint, b: bigint) {
-  if (a == 0n) return b;
-  return gcd(b % a, a);
 }
 
 export class Fraction {

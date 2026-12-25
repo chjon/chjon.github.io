@@ -1,6 +1,9 @@
 import ptable_data from "../data/ptable.json"
 import "../css/chemicalculator.css"
 import { useState } from "react";
+import { Fraction } from "../src/fraction";
+import { Fractions, Matrix } from "../src/matrix";
+import { lcm } from "../src/math";
 
 interface ChemicalElement {
   name: string;
@@ -79,6 +82,10 @@ class Formula {
   toString(): string {
     throw new Error("Method 'toString()' must be implemented");
   }
+
+  count(): Record<string, number> {
+    throw new Error("Method 'count()' must be implemented");
+  }
 };
 
 class Subformula extends Formula {
@@ -110,6 +117,17 @@ class Subformula extends Formula {
       })
       .join("");
   }
+
+  count(): Record<string, number> {
+    const counts = new Map<string, number>();
+    this.children.forEach(({f, coeff}) => {
+      const childCounts = f.count();
+      Object.entries(childCounts).forEach(([k, v]) => {
+        counts.set(k, (counts.get(k) || 0) + coeff * v)
+      });
+    });
+    return Object.fromEntries(counts);
+  }
 };
 
 class FormulaElement extends Formula {
@@ -129,6 +147,10 @@ class FormulaElement extends Formula {
 
   toString(): string {
     return this.elementSymbol;
+  }
+
+  count(): Record<string, number> {
+    return { [this.elementSymbol]: 1 };
   }
 }
 
@@ -314,10 +336,14 @@ function MolarMassCalculator() {
 function ReactionStep(
   {
     reactants,
+    coefficients,
     setReactants,
+    setCoefficients,
   }: {
     reactants: Array<Formula | null>,
+    coefficients: Array<Fraction>,
     setReactants: React.Dispatch<React.SetStateAction<Array<Formula | null>>>,
+    setCoefficients: React.Dispatch<React.SetStateAction<Array<Fraction>>>,
   }
 ) {
   const [reactantStrs, setReactantStrs] = useState([] as Array<string>);
@@ -327,6 +353,7 @@ function ReactionStep(
       onClick={() => {
         setReactantStrs(["", ...reactantStrs]);
         setReactants([null, ...reactants]);
+        setCoefficients([]);
       }}
     >+</button>
     {
@@ -335,22 +362,35 @@ function ReactionStep(
           let parsedFormula: Formula | null = null;
           try {
             parsedFormula = stringToFormula(newFormulaStr);
-            console.log(parsedFormula);
           } catch (err) {
             console.log(`Could not parse ${newFormulaStr}`);
           }
           setReactants(reactants.slice(0, i).concat([parsedFormula]).concat(reactants.slice(i + 1)));
+          setCoefficients([]);
         };
+
+        const coeffToString = (coeff: Fraction) => {
+          if (coeff.denominator > 1n) return coeff.toString();
+          if (coeff.numerator > 1n) return `${coeff.sign * coeff.numerator}`;
+          return "";
+        }
 
         return <>
           <div className="formulaIO">
-            <div className="formulaDisplay">{
-              reactant
-                ? <p dangerouslySetInnerHTML={{__html:
-                  reactant.toString().replaceAll(/_(\d+)/g, "<sub>$1</sub>")
-                }}/>
-                : <p>Err</p>
-            }</div>
+            <div className="formulaDisplay">
+              {
+                coefficients[i]
+                  ? <p>{coeffToString(coefficients[i])}</p>
+                  : <></>
+              }
+              {
+                reactant
+                  ? <p dangerouslySetInnerHTML={{__html:
+                    reactant.toString().replaceAll(/_(\d+)/g, "<sub>$1</sub>")
+                  }}/>
+                  : <p>Err</p>
+              }
+            </div>
             
             <input type="text"
               value={reactantStrs[i]}
@@ -367,8 +407,9 @@ function ReactionStep(
             <button
               className="buttonRemoveReactant"
               onClick={() => {
-                setReactantStrs(reactantStrs.slice(0, i).concat(reactantStrs.slice(i + 1)))
-                setReactants(reactants.slice(0, i).concat(reactants.slice(i + 1)))
+                setReactantStrs(reactantStrs.slice(0, i).concat(reactantStrs.slice(i + 1)));
+                setReactants(reactants.slice(0, i).concat(reactants.slice(i + 1)));
+                setCoefficients([]);
               }}
             >-</button>
           </div>
@@ -378,6 +419,7 @@ function ReactionStep(
             onClick={() => {
               setReactantStrs(reactantStrs.slice(0, i + 1).concat([""]).concat(reactantStrs.slice(i + 1)));
               setReactants(reactants.slice(0, i + 1).concat([null]).concat(reactants.slice(i + 1)));
+              setCoefficients([]);
             }}
           >+</button>
         </>
@@ -386,7 +428,74 @@ function ReactionStep(
   </div>
 }
 
+function setDifference<T>(a: Set<T>, b: Set<T>): Set<T> {
+  const diff = new Set(a);
+  b.forEach(e => diff.delete(e));
+  return diff;
+}
+
+function balance(
+  reactants: Array<Formula>,
+  products: Array<Formula>,
+): {
+  reactantCoefficients: Array<Fraction>,
+  productCoefficients: Array<Fraction>,
+} {
+  // Get the number of each element in each reactant / product
+  const reactantCounts = reactants.map(f => f.count());
+  const productCounts = products.map(f => f.count());
+
+  // Ensure that each element appears in both the reactants and products
+  const reactantElements = new Set<string>();
+  const productElements = new Set<string>();
+  reactantCounts.forEach(counts => Object.entries(counts).forEach(([k]) => reactantElements.add(k)));
+  productCounts.forEach(counts => Object.entries(counts).forEach(([k]) => productElements.add(k)));
+  
+  const reactantsMinusProducts = setDifference(reactantElements, productElements);
+  if (reactantsMinusProducts.size > 0)
+    throw new Error(`Cannot balance - the following reactant element(s) do not appear in the products: ${Array.from(reactantsMinusProducts)}`);
+
+  const productsMinusReactants = setDifference(productElements, reactantElements);
+  if (productsMinusReactants.size > 0)
+    throw new Error(`Cannot balance - the following product element(s) do not appear in the reactants: ${Array.from(productsMinusReactants)}`);
+
+  // Build (flattened) matrix
+  // One row for each element
+  // One column for each reactant / product
+  const matrix: Matrix = new Matrix(reactantElements.size, reactants.length + products.length, "LAZY");
+  reactantElements.forEach(e => {
+    reactantCounts.forEach(counts => matrix.data.push(new Fraction(BigInt(+counts[e] || 0), 1n)));
+    productCounts.forEach(counts => matrix.data.push(new Fraction(BigInt(-counts[e] || 0), 1n)));
+  });
+
+  // Invert matrix
+  const invResult = Matrix.invert(matrix);
+  if (invResult == null) {
+    console.error("Failed to invert matrix");
+    return {
+      reactantCoefficients: [],
+      productCoefficients: [],
+    }
+  }
+
+  // Decode results, choosing a small integer solution
+  const { inverse, free } = invResult;
+  for (let i = 0; i < free.numRows; i++) {
+    if (Fraction.equals(free.data[i], Fractions.ZERO)) continue;
+    let denominatorLCM = 1n;
+    for (let j = 0; j < inverse.numRows; j++) 
+      denominatorLCM = lcm(denominatorLCM, inverse.get(j, i).denominator);
+    free.set(i, 0, new Fraction(denominatorLCM, 1n));
+  }
+  const coeffs = Matrix.multiply(inverse, free);
+  return {
+    reactantCoefficients: coeffs.data.slice(0, reactants.length),
+    productCoefficients: coeffs.data.slice(reactants.length),
+  }
+}
+
 function ReactionBalancer() {
+  const [coefficients, setCoefficients] = useState([] as Array<Fraction>);
   const [reactants, setReactants] = useState([] as Array<Formula | null>);
   const [products, setProducts] = useState([] as Array<Formula | null>);
 
@@ -395,13 +504,27 @@ function ReactionBalancer() {
     <p>Reactants: </p>
     <ReactionStep
       reactants={reactants}
+      coefficients={coefficients.slice(0, reactants.length)}
       setReactants={setReactants}
+      setCoefficients={setCoefficients}
     />
     <p>Products: </p>
     <ReactionStep
       reactants={products}
+      coefficients={coefficients.slice(reactants.length)}
       setReactants={setProducts}
+      setCoefficients={setCoefficients}
     />
+
+    <button
+      onClick={(e) => {
+        // Ensure all reactants and products are defined
+        reactants.forEach(f => { if (!f) throw new Error("Cannot balance undefined reactant") });
+        products.forEach(f => { if (!f) throw new Error("Cannot balance undefined product") });
+        const results = balance(reactants as Array<Formula>, products as Array<Formula>);
+        setCoefficients([...results.reactantCoefficients, ...results.productCoefficients]);
+      }}
+    >Balance</button>
   </>
 }
 

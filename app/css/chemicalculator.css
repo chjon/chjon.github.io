@@ -82,6 +82,7 @@ body {
   display: flex;
   justify-content: center;
   align-items: center;
+  gap: calc(0.05 * var(--elementSize));
 }
 
 .reactantButtonBar {
