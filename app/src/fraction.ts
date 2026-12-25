@@ -47,11 +47,11 @@ export class Fraction {
     return this._denominator;
   }
 
-  private static additiveInverse(a: Fraction): Fraction {
+  static additiveInverse(a: Fraction): Fraction {
     return new Fraction(-a._sign * a._numerator, a._denominator);
   }
 
-  private static multiplicativeInverse(a: Fraction): Fraction {
+  static multiplicativeInverse(a: Fraction): Fraction {
     return new Fraction(a._sign * a._denominator, a._numerator);
   }
 
