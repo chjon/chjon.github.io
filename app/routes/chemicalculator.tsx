@@ -2,7 +2,7 @@ import ptable_data from "../data/ptable.json"
 import "../css/chemicalculator.css"
 import { useState } from "react";
 import { Fraction } from "../src/fraction";
-import { Fractions, Matrix } from "../src/matrix";
+import { Fractions, Matrix, Vector } from "../src/matrix";
 import { lcm } from "../src/math";
 
 interface ChemicalElement {
@@ -333,29 +333,100 @@ function MolarMassCalculator() {
   </>
 }
 
+function CoefficientDisplay(
+  {
+    coefficient,
+    isCoefficientFree,
+    incrementCoefficient,
+    decrementCoefficient,
+  }: {
+    coefficient: Fraction | null,
+    isCoefficientFree: boolean,
+    incrementCoefficient: () => void,
+    decrementCoefficient: () => void,
+  }
+) {
+  if (coefficient == null) return <></>; 
+
+  function CoefficientButtonBar() {
+    return <div className="flex-col">
+      <button
+        className="coeffButton"
+        onClick={incrementCoefficient}
+      >+</button>
+      <button
+        className="coeffButton"
+        onClick={decrementCoefficient}
+      >-</button>
+    </div>;
+  }
+
+  function FractionDisplay({ fraction }: { fraction: Fraction }) {
+    if (fraction.denominator == 1n) {
+      return <div className="fractionDisplay">
+        {fraction.sign < 0 ? <hr className="sign"/> : <p className="sign"/>}
+        <p>{fraction.numerator}</p>
+      </div>
+    }
+
+    return <div className="fractionDisplay">
+      {fraction.sign < 0 ? <hr className="sign"/> : <p className="sign"/>}
+      <div className="fraction">
+        <p>{fraction.numerator}</p>
+        <hr/>
+        <p>{fraction.denominator}</p>
+      </div>
+    </div>
+  }
+
+  return <div className="coefficientDisplay">
+    <FractionDisplay fraction={coefficient}/>
+    {isCoefficientFree ? <CoefficientButtonBar /> : <></>}
+  </div>
+}
+
 function ReactionStep(
   {
     reactants,
     coefficients,
     setReactants,
-    setCoefficients,
+    freeReactantCoeffsMask,
+    invalidateCoefficients,
+    incrementFreeReactantCoeffs,
   }: {
     reactants: Array<Formula | null>,
     coefficients: Array<Fraction>,
     setReactants: React.Dispatch<React.SetStateAction<Array<Formula | null>>>,
-    setCoefficients: React.Dispatch<React.SetStateAction<Array<Fraction>>>,
+    freeReactantCoeffsMask: Array<boolean>,
+    invalidateCoefficients: () => void,
+    incrementFreeReactantCoeffs: (index: number, delta: number) => void,
   }
 ) {
-  const [reactantStrs, setReactantStrs] = useState([] as Array<string>);
-  return <div className="reactionStep">
-    <button
+  function AddReactantButton({ index }: { index: number }) {
+    return <button
       className="buttonAddReactant"
       onClick={() => {
-        setReactantStrs(["", ...reactantStrs]);
-        setReactants([null, ...reactants]);
-        setCoefficients([]);
+        setReactantStrs(reactantStrs.slice(0, index).concat([""]).concat(reactantStrs.slice(index)));
+        setReactants(reactants.slice(0, index).concat([null]).concat(reactants.slice(index)));
+        invalidateCoefficients();
       }}
     >+</button>
+  }
+
+  function RemoveReactantButton({ index }: {index: number}) {
+    return <button
+      className="buttonRemoveReactant"
+      onClick={() => {
+        setReactantStrs(reactantStrs.slice(0, index).concat(reactantStrs.slice(index + 1)));
+        setReactants(reactants.slice(0, index).concat(reactants.slice(index + 1)));
+        invalidateCoefficients();
+      }}
+    >X</button>
+  }
+
+  const [reactantStrs, setReactantStrs] = useState([] as Array<string>);
+  return <div className="reactionStep">
+    <AddReactantButton index={0}/>
     {
       reactants.map((reactant, i) => {
         const updateReactant = (newFormulaStr: string) => {
@@ -366,62 +437,45 @@ function ReactionStep(
             console.log(`Could not parse ${newFormulaStr}`);
           }
           setReactants(reactants.slice(0, i).concat([parsedFormula]).concat(reactants.slice(i + 1)));
-          setCoefficients([]);
+          invalidateCoefficients();
         };
-
-        const coeffToString = (coeff: Fraction) => {
-          if (coeff.denominator != 1n) return coeff.toString();
-          if (coeff.numerator != 1n) return `${coeff.sign * coeff.numerator}`;
-          return "";
-        }
 
         return <>
           <div className="formulaIO">
-            <div className="formulaDisplay">
-              {
-                coefficients[i]
-                  ? <p>{coeffToString(coefficients[i])}</p>
-                  : <></>
-              }
+            <div className="displayBar">
+              <CoefficientDisplay
+                coefficient={coefficients[i] || null}
+                isCoefficientFree={freeReactantCoeffsMask[i]}
+                incrementCoefficient={() => incrementFreeReactantCoeffs(i, +1)}
+                decrementCoefficient={() => incrementFreeReactantCoeffs(i, -1)}
+              />
               {
                 reactant
-                  ? <p dangerouslySetInnerHTML={{__html:
+                  ? <p className="formulaDisplay" dangerouslySetInnerHTML={{__html:
                     reactant.toString().replaceAll(/_(\d+)/g, "<sub>$1</sub>")
                   }}/>
                   : <p>Err</p>
               }
             </div>
             
-            <input type="text"
-              value={reactantStrs[i]}
-              onChange={(e) => {
-                setReactantStrs(reactantStrs.slice(0, i).concat([e.target.value]).concat(reactantStrs.slice(i + 1)));
-              }}
-              onKeyDown={(e) => {
-                if (e.key == "Enter")
-                  updateReactant(reactantStrs[i]);
-              }}
-              onBlur={(e) => updateReactant(reactantStrs[i])}
-            />
+            <div className="inputBar">
+              <input type="text"
+                value={reactantStrs[i]}
+                onChange={(e) => {
+                  setReactantStrs(reactantStrs.slice(0, i).concat([e.target.value]).concat(reactantStrs.slice(i + 1)));
+                }}
+                onKeyDown={(e) => {
+                  if (e.key == "Enter")
+                    updateReactant(reactantStrs[i]);
+                }}
+                onBlur={(e) => updateReactant(reactantStrs[i])}
+              />
 
-            <button
-              className="buttonRemoveReactant"
-              onClick={() => {
-                setReactantStrs(reactantStrs.slice(0, i).concat(reactantStrs.slice(i + 1)));
-                setReactants(reactants.slice(0, i).concat(reactants.slice(i + 1)));
-                setCoefficients([]);
-              }}
-            >-</button>
+              <RemoveReactantButton index={i}/>
+            </div>
           </div>
-            
-          <button
-            className="buttonAddReactant"
-            onClick={() => {
-              setReactantStrs(reactantStrs.slice(0, i + 1).concat([""]).concat(reactantStrs.slice(i + 1)));
-              setReactants(reactants.slice(0, i + 1).concat([null]).concat(reactants.slice(i + 1)));
-              setCoefficients([]);
-            }}
-          >+</button>
+          
+          <AddReactantButton index={i + 1}/>
         </>
       })
     }
@@ -438,9 +492,9 @@ function balance(
   reactants: Array<Formula>,
   products: Array<Formula>,
 ): {
-  reactantCoefficients: Array<Fraction>,
-  productCoefficients: Array<Fraction>,
-} {
+  inverse: Matrix,
+  free: Vector,
+} | null {
   // Get the number of each element in each reactant / product
   const reactantCounts = reactants.map(f => f.count());
   const productCounts = products.map(f => f.count());
@@ -470,50 +524,54 @@ function balance(
 
   // Invert matrix
   const invResult = Matrix.invert(matrix);
-  if (invResult == null) {
-    console.error("Failed to invert matrix");
-    return {
-      reactantCoefficients: [],
-      productCoefficients: [],
-    }
-  }
-
-  // Decode results, choosing a small integer solution
-  const { inverse, free } = invResult;
-  for (let i = 0; i < free.numRows; i++) {
-    if (Fraction.equals(free.data[i], Fractions.ZERO)) continue;
-    let denominatorLCM = 1n;
-    for (let j = 0; j < inverse.numRows; j++) 
-      denominatorLCM = lcm(denominatorLCM, inverse.get(j, i).denominator);
-    free.set(i, 0, new Fraction(denominatorLCM, 1n));
-  }
-  const coeffs = Matrix.multiply(inverse, free);
-  return {
-    reactantCoefficients: coeffs.data.slice(0, reactants.length),
-    productCoefficients: coeffs.data.slice(reactants.length),
-  }
+  return invResult;
 }
 
 function ReactionBalancer() {
-  const [coefficients, setCoefficients] = useState([] as Array<Fraction>);
+  const [inverse, setInverse] = useState(null as Matrix | null);
+  const [freeVars, setFreeVars] = useState([] as Array<number>);
+  const [freeVarMask, setFreeVarMask] = useState([] as Array<boolean>);
   const [reactants, setReactants] = useState([] as Array<Formula | null>);
   const [products, setProducts] = useState([] as Array<Formula | null>);
+
+  let coeffs: Array<Fraction> = [];
+  if (inverse && freeVars) {
+    const freeVarVec = new Vector(reactants.length + products.length);
+    freeVarVec.data = freeVars.map(n => new Fraction(BigInt(n), 1n));
+    coeffs = Matrix.multiply(inverse, freeVarVec).data;
+  }
 
   return <>
     <h1>Reaction Balancer</h1>
     <p>Reactants: </p>
     <ReactionStep
       reactants={reactants}
-      coefficients={coefficients.slice(0, reactants.length)}
+      coefficients={coeffs.slice(0, reactants.length)}
       setReactants={setReactants}
-      setCoefficients={setCoefficients}
+      freeReactantCoeffsMask={freeVarMask.slice(0, reactants.length)}
+      invalidateCoefficients={() => {
+        setInverse(null);
+        setFreeVarMask([]);
+      }}
+      incrementFreeReactantCoeffs={(index: number, delta: number) => {
+        const i = index;
+        setFreeVars(freeVars.slice(0, i).concat([freeVars[i] + delta]).concat(freeVars.slice(i + 1)));
+      }}
     />
     <p>Products: </p>
     <ReactionStep
       reactants={products}
-      coefficients={coefficients.slice(reactants.length)}
+      coefficients={coeffs.slice(reactants.length)}
       setReactants={setProducts}
-      setCoefficients={setCoefficients}
+      freeReactantCoeffsMask={freeVarMask.slice(reactants.length)}
+      invalidateCoefficients={() => {
+        setInverse(null);
+        setFreeVarMask([]);
+      }}
+      incrementFreeReactantCoeffs={(index: number, delta: number) => {
+        const i = index + reactants.length;
+        setFreeVars(freeVars.slice(0, i).concat([freeVars[i] + delta]).concat(freeVars.slice(i + 1)));
+      }}
     />
 
     <button
@@ -521,8 +579,25 @@ function ReactionBalancer() {
         // Ensure all reactants and products are defined
         reactants.forEach(f => { if (!f) throw new Error("Cannot balance undefined reactant") });
         products.forEach(f => { if (!f) throw new Error("Cannot balance undefined product") });
-        const results = balance(reactants as Array<Formula>, products as Array<Formula>);
-        setCoefficients([...results.reactantCoefficients, ...results.productCoefficients]);
+        const result = balance(reactants as Array<Formula>, products as Array<Formula>);
+        if (result == null) {
+          console.error("Failed to invert matrix");
+          return null;
+        }
+
+        // Decode results, choosing a small integer solution as default
+        const { inverse, free } = result;
+        for (let i = 0; i < free.numRows; i++) {
+          if (Fraction.equals(free.data[i], Fractions.ZERO)) continue;
+          let denominatorLCM = 1n;
+          for (let j = 0; j < inverse.numRows; j++) 
+            denominatorLCM = lcm(denominatorLCM, inverse.get(j, i).denominator);
+          free.set(i, 0, new Fraction(denominatorLCM, 1n));
+        }
+
+        setInverse(inverse);
+        setFreeVars(free.data.map(f => Number(f.numerator))); // At this point, all denominators should be 1
+        setFreeVarMask(free.data.map(f => f != Fractions.ZERO));
       }}
     >Balance</button>
   </>

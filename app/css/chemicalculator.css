@@ -9,6 +9,11 @@ body {
   margin: 0;
 }
 
+.flex-col {
+  display: flex;
+  flex-direction: column;
+}
+
 /* Periodic table */
 
 .ptableRow {
@@ -74,15 +79,35 @@ body {
 
 .reactionStep {
   display: flex;
-  gap: 10px;
+  gap: 1em;
+  flex-wrap: wrap;
+}
+
+.inputBar {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+
+  input {
+    width: 4rem;
+    min-width: calc(100% - 1.5rem);
+    size: 1rem;
+    padding: 0.1rem;
+  }
+}
+
+.displayBar {
+  height: 4rem;
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  /* gap: 1rem; */
 }
 
 .formulaDisplay {
-  height: calc(0.5 * var(--elementSize));
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: calc(0.05 * var(--elementSize));
+  text-align: center;
+  padding: 1rem;
+  width: 100%;
 }
 
 .reactantButtonBar {
@@ -92,9 +117,87 @@ body {
 }
 
 .buttonAddReactant {
-  height: calc(0.5 * var(--elementSize));
+  margin-top: 1.5rem;
+  height: 1.5rem;
+  width: 1.5rem;
+  border: 1px solid hsl(0, 0%, 85%);
+  border-radius: 0.75rem;
+  background-color: hsl(0, 0%, 97%);
+  color: hsl(0, 0%, 40%);
+  user-select: none;
+}
+
+.buttonAddReactant:hover {
+  border: 1px solid hsl(120, 70%, 80%);
+  background-color: hsl(120, 60%, 90%);
+  color: hsl(120, 70%, 30%);
 }
 
 .buttonRemoveReactant {
-  height: calc(0.2 * var(--elementSize));
+  height: 1.5rem;
+  width: 1.5rem;
+  border-radius: 0.2rem;
+  border: 1px solid hsl(0, 0%, 85%);
+  background-color: hsl(0, 0%, 97%);
+  color: hsl(0, 0%, 40%);
+  user-select: none;
+}
+
+.buttonRemoveReactant:hover {
+  border: 1px solid hsl(0, 70%, 80%);
+  background-color: hsl(0, 70%, 90%);
+  color: hsl(0, 70%, 40%);
+}
+
+.coeffButton {
+  border-radius: 0.2rem;
+  border: 1px solid hsl(0, 0%, 85%);
+  background-color: hsl(0, 0%, 97%);
+  color: hsl(0, 0%, 40%);
+  user-select: none;
+}
+
+.coeffButton:hover {
+  border-radius: 0.2rem;
+  border: 1px solid hsl(0, 0%, 80%);
+  background-color: hsl(0, 0%, 92%);
+  color: hsl(0, 0%, 35%);
+}
+
+.coefficientDisplay {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: space-between;
+  width: 3rem;
+  flex-shrink: 0;
+}
+
+.fractionDisplay {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.3rem;
+
+  .sign {
+    width: 0.4rem;
+  }
+}
+
+.fraction {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0rem;
+
+  p {
+    margin: 0;
+    padding: 0;
+  }
+
+  hr {
+    margin: 0;
+    padding: 0;
+    width: 100% 
+  }
 }
