@@ -1,4 +1,4 @@
-import { gcd } from "./math";
+import { gcd } from "./number_theory";
 
 function abs(a: bigint) {
   return a > 0 ? a : -a;
