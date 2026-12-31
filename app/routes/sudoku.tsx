@@ -24,6 +24,8 @@ class SudokuData {
     const numValues = this.n * this.n;
     if (values.length != numValues)
       throw new Error(`Expected ${numValues} values; got ${values.length}`);
+    if (locked.length != numValues)
+      throw new Error(`Expected ${numValues} lock values; got ${locked.length}`);
 
     const numCandidates = numValues * this.n;
     if (candidates.length != numCandidates)
@@ -251,6 +253,7 @@ export default function SudokuPage() {
     setBoxDims(dims);
     setValues(initializeValuesForBoxDimensions(dims, 0));
     setCandidates(initializeCandidatesForBoxDimensions(dims));
+    setLocked(initializeValuesForBoxDimensions(dims, false));
   }
 
   const sudoku = new SudokuData(boxDims, values, candidates, locked);
