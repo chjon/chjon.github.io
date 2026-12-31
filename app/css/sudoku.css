@@ -1,0 +1,96 @@
+:root {
+  --cell-size: 4em;
+  --box-gap: 0em;
+  --cell-border-thickness: 1px;
+  --box-border-thickness: 1px;
+  --cell-font-size: calc(var(--cell-size) / 2);
+}
+
+body {
+  height: 100vh;
+  width: 100vw;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: row;
+  gap: 1em;
+}
+
+.column {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 1em;
+}
+
+.row {
+  width: 100%;
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 1em;
+}
+
+.grid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--box-gap);
+}
+
+.box-row {
+  display: flex;
+  flex-direction: row;
+  gap: var(--box-gap);
+}
+
+.box {
+  display: flex;
+  flex-direction: column;
+  border: var(--box-border-thickness) solid black;
+}
+
+.cell-row {
+  display: flex;
+  flex-direction: row;
+}
+
+.cell {
+  height: calc(var(--cell-size));
+  width: var(--cell-size);
+  border: var(--cell-border-thickness) solid grey;
+  user-select: none;
+}
+
+.value-known {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  
+  p {
+    font-size: 2em;
+  }
+}
+
+.numberBar {
+  display: flex;
+  flex-direction: row;
+  gap: 1px;
+
+  .cell {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-radius: calc(var(--cell-size) / 2);
+  }
+
+  p {
+    font-size: var(--cell-font-size);
+  }
+}
+
+.selected {
+  background-color: gold;
+}
