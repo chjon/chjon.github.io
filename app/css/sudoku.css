@@ -69,29 +69,25 @@ p {
   width: var(--cell-size);
   border: var(--cell-border-thickness) solid grey;
   user-select: none;
-}
 
-.value-known {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  
-  p {
-    font-size: 2em;
-  }
-}
-
-.value-unknown {
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
   gap: var(--subcell-gap);
+}
 
-  p {
-    font-size: var(--subcell-font-size);
-    color: grey
-  }
+.cell.known p {
+  font-size: 2em;
+}
+
+.cell.unknown p {
+  font-size: var(--subcell-font-size);
+  color: grey;
+}
+
+.cell.locked {
+  background-color: #DDDDDD;
 }
 
 .subcell-row {

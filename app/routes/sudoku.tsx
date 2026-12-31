@@ -7,16 +7,19 @@ class SudokuData {
   boxDims: { rows: number, cols: number };
   values: Array<number>;
   candidates: Array<boolean>;
+  locked: Array<boolean>;
 
   constructor(
     boxDims: { rows: number, cols: number },
     values: Array<number>,
-    candidates: Array<boolean>
+    candidates: Array<boolean>,
+    locked: Array<boolean>,
   ) {
     this.boxDims = boxDims;
     this.n = this.boxDims.rows * this.boxDims.cols;
     this.values = values;
     this.candidates = candidates;
+    this.locked = locked;
 
     const numValues = this.n * this.n;
     if (values.length != numValues)
@@ -27,13 +30,20 @@ class SudokuData {
       throw new Error(`Expected ${numCandidates} candidates; got ${candidates.length}`);
   }
 
-  getValue(r: number, c: number): number {
-    return this.values[r * this.n + c];
-  }
-
-  getCandidates(r: number, c: number): Array<boolean> {
-    const index = (r * this.n + c) * this.n;
-    return this.candidates.slice(index, index + this.n);
+  getCellInfo(
+    r: number, c: number
+  ): {
+    value: number,
+    candidates: Array<boolean>,
+    locked: boolean,
+  } {
+    const i = r * this.n + c;
+    const ci = (r * this.n + c) * this.n;
+    return {
+      value: this.values[i],
+      candidates: this.candidates.slice(ci, ci + this.n),
+      locked: this.locked[i],
+    };
   }
 }
 
@@ -87,19 +97,24 @@ function SudokuDisplay(
           const r = subY * sudoku.boxDims.rows + boxY;
           const c = subX * sudoku.boxDims.cols + boxX;
           const i = r * sudoku.n + c;
-          const v = sudoku.getValue(r, c);
-          const candidates = sudoku.getCandidates(r, c);
+          const cellInfo = sudoku.getCellInfo(r, c);
+
+          const classNames = [
+            "cell",
+            cellInfo.value ? "known" : "unknown"
+          ];
+          if (cellInfo.locked) classNames.push("locked");
 
           cells.push(
             <div
-              className={`cell value-${v ? 'known' : 'unknown'}`}
+              className={classNames.join(" ")}
               key={`cell-${i}`}
               onClick={() => onClick(r, c)}
             >{
-              v
-                ? <p>{v}</p>
+              cellInfo.value
+                ? <p>{cellInfo.value}</p>
                 : showCandidates
-                  ? <SudokuCellCandidateDisplay boxDims={boxDims} candidates={candidates}/>
+                  ? <SudokuCellCandidateDisplay boxDims={boxDims} candidates={cellInfo.candidates}/>
                   : null
             }
             </div>
@@ -157,9 +172,9 @@ type Dimensions = {
   cols: number;
 }
 
-function initializeValuesForBoxDimensions(dims: Dimensions): Array<number> {
+function initializeValuesForBoxDimensions<T>(dims: Dimensions, initialValue: T): Array<T> {
   const n = dims.rows * dims.cols;
-  return new Array<number>(n * n);
+  return new Array<number>(n * n).map(_ => initialValue);
 }
 
 function initializeCandidatesForBoxDimensions(dims: Dimensions): Array<boolean> {
@@ -167,13 +182,33 @@ function initializeCandidatesForBoxDimensions(dims: Dimensions): Array<boolean> 
   return new Array(n * n * n).map(_ => true);
 }
 
+function LabelledCheckbox({
+  label,
+  value,
+  setValue,
+}: {
+  label: string,
+  value: boolean,
+  setValue: (v: boolean) => void
+}) {
+  return <div className="row">
+    <label>{label}</label>
+    <p
+      className={`checkbox ${value ? "selected" : "unselected"}`}
+      onClick={(e) => setValue(!value)}
+    >{value ? "✔" : "✗"}</p>
+  </div>
+}
+
 export default function SudokuPage() {
   const [boxDims, setBoxDims] = useState({ rows: 3, cols: 3 });
   const n = boxDims.rows * boxDims.cols;
-  const [values, setValues] = useState(initializeValuesForBoxDimensions(boxDims));
+  const [values, setValues] = useState(initializeValuesForBoxDimensions(boxDims, 0));
   const [candidates, setCandidates] = useState(initializeCandidatesForBoxDimensions(boxDims));
+  const [locked, setLocked] = useState(initializeValuesForBoxDimensions(boxDims, false));
   const [currentNumber, setCurrentNumber] = useState(1);
   const [showCandidates, setShowCandidates] = useState(true);
+  const [lockInputs, setLockInputs] = useState(true);
   const [candidateMode, setCandidateMode] = useState(false);
 
   // Bind key event handlers
@@ -214,11 +249,11 @@ export default function SudokuPage() {
     dims: Dimensions
   ) {
     setBoxDims(dims);
-    setValues(initializeValuesForBoxDimensions(dims));
+    setValues(initializeValuesForBoxDimensions(dims, 0));
     setCandidates(initializeCandidatesForBoxDimensions(dims));
   }
 
-  const sudoku = new SudokuData(boxDims, values, candidates);
+  const sudoku = new SudokuData(boxDims, values, candidates, locked);
   return <>
     <div className="column">
       <h1>Sudoku</h1>
@@ -256,21 +291,9 @@ export default function SudokuPage() {
           />
         </div>
 
-        <div className="row">
-          <label>Show candidates:</label>
-          <p
-            className={`checkbox ${showCandidates ? "selected" : "unselected"}`}
-            onClick={(e) => setShowCandidates(!showCandidates)}
-          >{showCandidates ? "✔" : "✗"}</p>
-        </div>
-
-        <div className="row">
-          <label>Candidate mode:</label>
-          <p
-            className={`checkbox ${candidateMode ? "selected" : "unselected"}`}
-            onClick={(e) => setCandidateMode(!candidateMode)}
-          >{candidateMode ? "✔" : "✗"}</p>
-        </div>
+        <LabelledCheckbox label="Lock inputs:" value={lockInputs} setValue={setLockInputs} />
+        <LabelledCheckbox label="Show candidates:" value={showCandidates} setValue={setShowCandidates} />
+        <LabelledCheckbox label="Candidate mode:" value={candidateMode} setValue={setCandidateMode} />
       </div>
     </div>
     <div className="column">
@@ -279,12 +302,19 @@ export default function SudokuPage() {
         showCandidates={showCandidates}
         onClick={
           (r: number, c: number) => {
+            const i = r * sudoku.n + c;
             if (!candidateMode) {
-              values[r * sudoku.n + c] = values[r * sudoku.n + c] == currentNumber ? 0 : currentNumber;
+              if (!lockInputs && locked[i])
+                return;
+              values[i] = values[i] == currentNumber ? 0 : currentNumber;
+              if (lockInputs)
+                locked[i] = values[i] != 0;
+              
               setValues(Array.from(values));
-            } else if (currentNumber && !values[r * sudoku.n + c]) {
-              const i = (r * sudoku.n + c) * sudoku.n + (currentNumber - 1);
-              candidates[i] = !candidates[i];
+              setLocked(Array.from(locked));
+            } else if (currentNumber && !values[i]) {
+              const ci = i * sudoku.n + (currentNumber - 1);
+              candidates[ci] = !candidates[ci];
               setCandidates(Array.from(candidates));
             }
           }
