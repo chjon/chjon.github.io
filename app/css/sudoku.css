@@ -4,6 +4,8 @@
   --cell-border-thickness: 1px;
   --box-border-thickness: 1px;
   --cell-font-size: calc(var(--cell-size) / 2);
+  --subcell-font-size: calc(var(--cell-size) / 5);
+  --subcell-gap: 0.2em;
 }
 
 body {
@@ -14,6 +16,11 @@ body {
   display: flex;
   flex-direction: row;
   gap: 1em;
+}
+
+p {
+  padding: 0;
+  margin: 0;
 }
 
 .column {
@@ -58,7 +65,7 @@ body {
 }
 
 .cell {
-  height: calc(var(--cell-size));
+  height: var(--cell-size);
   width: var(--cell-size);
   border: var(--cell-border-thickness) solid grey;
   user-select: none;
@@ -74,6 +81,39 @@ body {
   }
 }
 
+.value-unknown {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: var(--subcell-gap);
+
+  p {
+    font-size: var(--subcell-font-size);
+    color: grey
+  }
+}
+
+.subcell-row {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+  gap: var(--subcell-gap);
+}
+
+.subcell {
+  flex: 1;
+  height: calc(var(--cell-size) / 5);
+  width: calc(var(--cell-size) / 5);
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
 .numberBar {
   display: flex;
   flex-direction: row;
@@ -86,11 +126,22 @@ body {
     border-radius: calc(var(--cell-size) / 2);
   }
 
+  .cell.selected {
+    background-color: gold;
+  }
+
   p {
     font-size: var(--cell-font-size);
   }
 }
 
-.selected {
+.checkbox {
+  height: 1em;
+  width: 1em;
+  background-color: #EEEEEE;
+  user-select: none;
+}
+
+.checkbox.selected {
   background-color: gold;
 }
