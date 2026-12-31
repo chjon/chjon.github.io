@@ -80,14 +80,29 @@ function SudokuDisplay(
   {
     sudoku,
     showCandidates,
+    highlightNumber,
+    highlightRow,
+    highlightCol,
+    highlightBox,
+    selectedIndex,
     onClick,
   }: {
     sudoku: SudokuData,
     showCandidates: boolean,
+    highlightNumber: number,
+    highlightRow: boolean,
+    highlightCol: boolean,
+    highlightBox: boolean,
+    selectedIndex: number,
     onClick: (r: number, c: number) => void
   }
 ) {
   const boxDims = sudoku.boxDims;
+  const selectedRow = Math.floor(selectedIndex / sudoku.n);
+  const selectedCol = selectedIndex % sudoku.n;
+  const selectedSubX = Math.floor(selectedCol / boxDims.cols);
+  const selectedSubY = Math.floor(selectedRow / boxDims.rows);
+
   const boxRows: Array<React.JSX.Element> = [];
   for (let subY = 0; subY < boxDims.cols; subY++) {
     const boxes: Array<React.JSX.Element> = [];
@@ -105,6 +120,14 @@ function SudokuDisplay(
             "cell",
             cellInfo.value ? "known" : "unknown"
           ];
+
+          if (i == selectedIndex) classNames.push("selected");
+          if (
+            highlightNumber && cellInfo.value == highlightNumber ||
+            highlightRow && r == selectedRow ||
+            highlightCol && c == selectedCol ||
+            highlightBox && subX == selectedSubX && subY == selectedSubY 
+          ) classNames.push("highlighted");
           if (cellInfo.locked) classNames.push("locked");
 
           cells.push(
@@ -203,31 +226,67 @@ function LabelledCheckbox({
 }
 
 export default function SudokuPage() {
+  // Sudoku data
   const [boxDims, setBoxDims] = useState({ rows: 3, cols: 3 });
   const n = boxDims.rows * boxDims.cols;
   const [values, setValues] = useState(initializeValuesForBoxDimensions(boxDims, 0));
   const [candidates, setCandidates] = useState(initializeCandidatesForBoxDimensions(boxDims));
   const [locked, setLocked] = useState(initializeValuesForBoxDimensions(boxDims, false));
+  const [selectedIndex, setSelectedIndex] = useState(-1);
+
+  // Settings
   const [currentNumber, setCurrentNumber] = useState(1);
   const [showCandidates, setShowCandidates] = useState(true);
+  const [skipCellSelection, setSkipCellSelection] = useState(false);
   const [lockInputs, setLockInputs] = useState(true);
   const [candidateMode, setCandidateMode] = useState(false);
+  const [highlightCurrentNumber, setHighlightCurrentNumber] = useState(true);
+  const [highlightCurrentRow, setHighlightCurrentRow] = useState(false);
+  const [highlightCurrentCol, setHighlightCurrentCol] = useState(false);
+  const [highlightCurrentBox, setHighlightCurrentBox] = useState(false);
+
+  // Event handlers
+  const tryUpdateCellValue = (i: number, v: number) => {
+    if (i < 0) return;
+
+    if (!candidateMode) {
+      if (!lockInputs && locked[i])
+        return;
+      values[i] = values[i] == v ? 0 : v;
+      if (lockInputs)
+        locked[i] = values[i] != 0;
+      
+      setValues(Array.from(values));
+      setLocked(Array.from(locked));
+    } else if (v && !values[i]) {
+      const ci = i * sudoku.n + (v - 1);
+      candidates[ci] = !candidates[ci];
+      setCandidates(Array.from(candidates));
+    }
+  }
+
+  const handleNumberInput = (v: number) => {
+    setCurrentNumber(v <= n ? v : 0);
+    if (!skipCellSelection) {
+      tryUpdateCellValue(selectedIndex, v);
+    }
+  }
 
   // Bind key event handlers
   const toggleCandidateMode = () => { setCandidateMode(!candidateMode) }
   const handleKeyDown = useCallback((event: KeyboardEvent) => {
     switch (event.code) {
       case "ShiftLeft": toggleCandidateMode(); break;
-      case "Numpad0": case "Digit0": setCurrentNumber(0); break;
-      case "Numpad1": case "Digit1": setCurrentNumber(1 <= n ? 1 : 0); break;
-      case "Numpad2": case "Digit2": setCurrentNumber(2 <= n ? 2 : 0); break;
-      case "Numpad3": case "Digit3": setCurrentNumber(3 <= n ? 3 : 0); break;
-      case "Numpad4": case "Digit4": setCurrentNumber(4 <= n ? 4 : 0); break;
-      case "Numpad5": case "Digit5": setCurrentNumber(5 <= n ? 5 : 0); break;
-      case "Numpad6": case "Digit6": setCurrentNumber(6 <= n ? 6 : 0); break;
-      case "Numpad7": case "Digit7": setCurrentNumber(7 <= n ? 7 : 0); break;
-      case "Numpad8": case "Digit8": setCurrentNumber(8 <= n ? 8 : 0); break;
-      case "Numpad9": case "Digit9": setCurrentNumber(9 <= n ? 9 : 0); break;
+      case "Numpad0": case "Digit0": handleNumberInput(0); break;
+      case "Numpad1": case "Digit1": handleNumberInput(1); break;
+      case "Numpad2": case "Digit2": handleNumberInput(2); break;
+      case "Numpad3": case "Digit3": handleNumberInput(3); break;
+      case "Numpad4": case "Digit4": handleNumberInput(4); break;
+      case "Numpad5": case "Digit5": handleNumberInput(5); break;
+      case "Numpad6": case "Digit6": handleNumberInput(6); break;
+      case "Numpad7": case "Digit7": handleNumberInput(7); break;
+      case "Numpad8": case "Digit8": handleNumberInput(8); break;
+      case "Numpad9": case "Digit9": handleNumberInput(9); break;
     }
   }, [toggleCandidateMode]);
   const handleKeyUp = useCallback((event: KeyboardEvent) => {
@@ -251,6 +310,7 @@ export default function SudokuPage() {
     dims: Dimensions
   ) {
     setBoxDims(dims);
+    setSelectedIndex(-1);
     setValues(initializeValuesForBoxDimensions(dims, 0));
     setCandidates(initializeCandidatesForBoxDimensions(dims));
     setLocked(initializeValuesForBoxDimensions(dims, false));
@@ -295,30 +355,35 @@ export default function SudokuPage() {
         </div>
 
         <LabelledCheckbox label="Lock inputs:" value={lockInputs} setValue={setLockInputs} />
+        <LabelledCheckbox label="Number-first input:" value={skipCellSelection} setValue={(b: boolean) => {
+          setSkipCellSelection(b);
+          setSelectedIndex(-1);
+        }} />
         <LabelledCheckbox label="Show candidates:" value={showCandidates} setValue={setShowCandidates} />
         <LabelledCheckbox label="Candidate mode:" value={candidateMode} setValue={setCandidateMode} />
+        <LabelledCheckbox label="Highlight selected number:" value={highlightCurrentNumber} setValue={setHighlightCurrentNumber} />
+        <LabelledCheckbox label="Highlight selected row:" value={highlightCurrentRow} setValue={setHighlightCurrentRow} />
+        <LabelledCheckbox label="Highlight selected column:" value={highlightCurrentCol} setValue={setHighlightCurrentCol} />
+        <LabelledCheckbox label="Highlight selected box:" value={highlightCurrentBox} setValue={setHighlightCurrentBox} />
       </div>
     </div>
     <div className="column">
       <SudokuDisplay
         sudoku={sudoku}
         showCandidates={showCandidates}
+        highlightNumber={highlightCurrentNumber ? currentNumber : 0}
+        highlightRow={highlightCurrentRow}
+        highlightCol={highlightCurrentCol}
+        highlightBox={highlightCurrentBox}
+        selectedIndex={selectedIndex}
         onClick={
           (r: number, c: number) => {
             const i = r * sudoku.n + c;
-            if (!candidateMode) {
-              if (!lockInputs && locked[i])
-                return;
-              values[i] = values[i] == currentNumber ? 0 : currentNumber;
-              if (lockInputs)
-                locked[i] = values[i] != 0;
-              
-              setValues(Array.from(values));
-              setLocked(Array.from(locked));
-            } else if (currentNumber && !values[i]) {
-              const ci = i * sudoku.n + (currentNumber - 1);
-              candidates[ci] = !candidates[ci];
-              setCandidates(Array.from(candidates));
+            if (skipCellSelection) {
+              tryUpdateCellValue(i, currentNumber);
+            } else {
+              setSelectedIndex(selectedIndex == i ? -1 : i);
+              setCurrentNumber(selectedIndex == i ? 0 : sudoku.values[i]);
             }
           }
         }

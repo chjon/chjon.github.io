@@ -90,6 +90,14 @@ p {
   background-color: #DDDDDD;
 }
 
+.cell.highlighted {
+  background-color: #d3f1ff;
+}
+
+.cell.selected {
+  background-color: #7ed2fa;
+}
+
 .subcell-row {
   flex: 1;
   width: 100%;
