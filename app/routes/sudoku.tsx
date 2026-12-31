@@ -1,6 +1,6 @@
 import type React from "react";
 import "../css/sudoku.css"
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 class SudokuData {
   n: number;
@@ -169,11 +169,46 @@ function initializeCandidatesForBoxDimensions(dims: Dimensions): Array<boolean> 
 
 export default function SudokuPage() {
   const [boxDims, setBoxDims] = useState({ rows: 3, cols: 3 });
+  const n = boxDims.rows * boxDims.cols;
   const [values, setValues] = useState(initializeValuesForBoxDimensions(boxDims));
   const [candidates, setCandidates] = useState(initializeCandidatesForBoxDimensions(boxDims));
   const [currentNumber, setCurrentNumber] = useState(1);
   const [showCandidates, setShowCandidates] = useState(true);
   const [candidateMode, setCandidateMode] = useState(false);
+
+  // Bind key event handlers
+  const toggleCandidateMode = () => { setCandidateMode(!candidateMode) }
+  const handleKeyDown = useCallback((event: KeyboardEvent) => {
+    switch (event.code) {
+      case "ShiftLeft": toggleCandidateMode(); break;
+      case "Numpad0": case "Digit0": setCurrentNumber(0); break;
+      case "Numpad1": case "Digit1": setCurrentNumber(1 <= n ? 1 : 0); break;
+      case "Numpad2": case "Digit2": setCurrentNumber(2 <= n ? 2 : 0); break;
+      case "Numpad3": case "Digit3": setCurrentNumber(3 <= n ? 3 : 0); break;
+      case "Numpad4": case "Digit4": setCurrentNumber(4 <= n ? 4 : 0); break;
+      case "Numpad5": case "Digit5": setCurrentNumber(5 <= n ? 5 : 0); break;
+      case "Numpad6": case "Digit6": setCurrentNumber(6 <= n ? 6 : 0); break;
+      case "Numpad7": case "Digit7": setCurrentNumber(7 <= n ? 7 : 0); break;
+      case "Numpad8": case "Digit8": setCurrentNumber(8 <= n ? 8 : 0); break;
+      case "Numpad9": case "Digit9": setCurrentNumber(9 <= n ? 9 : 0); break;
+    }
+  }, [toggleCandidateMode]);
+  const handleKeyUp = useCallback((event: KeyboardEvent) => {
+    switch (event.code) {
+      case "ShiftLeft":
+        toggleCandidateMode(); break;
+    }
+  }, [toggleCandidateMode]);
+
+  useEffect(() => {
+    document.addEventListener("keydown", handleKeyDown, false);
+    document.addEventListener("keyup", handleKeyUp, false);
+
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown, false);
+      document.removeEventListener("keyup", handleKeyUp, false);
+    };
+  }, [handleKeyDown, handleKeyUp]);
 
   function updateBoxDims(
     dims: Dimensions
@@ -247,7 +282,7 @@ export default function SudokuPage() {
             if (!candidateMode) {
               values[r * sudoku.n + c] = values[r * sudoku.n + c] == currentNumber ? 0 : currentNumber;
               setValues(Array.from(values));
-            } else if (!values[r * sudoku.n + c]) {
+            } else if (currentNumber && !values[r * sudoku.n + c]) {
               const i = (r * sudoku.n + c) * sudoku.n + (currentNumber - 1);
               candidates[i] = !candidates[i];
               setCandidates(Array.from(candidates));
