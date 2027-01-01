@@ -57,17 +57,23 @@ class SudokuData {
 function SudokuCellCandidateDisplay({
   boxDims,
   candidates,
+  highlightCandidateNumber,
 }: {
   boxDims: Dimensions,
-  candidates: Array<boolean>
+  candidates: Array<boolean>,
+  highlightCandidateNumber: number,
 }) {
   const subcellRows: Array<React.JSX.Element> = [];
   for (let r = 0; r < boxDims.rows; r++) {
     const subcellRow: Array<React.JSX.Element> = [];
     for (let c = 0; c < boxDims.cols; c++) {
       const i = r * boxDims.cols + c;
+      const classNames: Array<string> = ["subcell"];
+      if (candidates[i] && i + 1 == highlightCandidateNumber)
+        classNames.push("selected");
+
       subcellRow.push(
-      <div className="subcell">
+      <div className={classNames.join(" ")}>
         <p>{candidates[i] ? i + 1 : null}</p>
       </div>)
     }
@@ -86,6 +92,7 @@ function SudokuDisplay(
     sudoku,
     showCandidates,
     highlightNumber,
+    highlightCandidates,
     highlightRow,
     highlightCol,
     highlightBox,
@@ -96,6 +103,7 @@ function SudokuDisplay(
     sudoku: SudokuData,
     showCandidates: boolean,
     highlightNumber: number,
+    highlightCandidates: boolean,
     highlightRow: boolean,
     highlightCol: boolean,
     highlightBox: boolean,
@@ -147,7 +155,11 @@ function SudokuDisplay(
               cellInfo.value
                 ? <p>{cellInfo.value}</p>
                 : showCandidates
-                  ? <SudokuCellCandidateDisplay boxDims={boxDims} candidates={cellInfo.candidates}/>
+                  ? <SudokuCellCandidateDisplay
+                    boxDims={boxDims}
+                    candidates={cellInfo.candidates}
+                    highlightCandidateNumber={highlightCandidates ? highlightNumber : 0}
+                  />
                   : null
             }
             </div>
@@ -374,6 +386,7 @@ export default function SudokuPage() {
   const [lockInputs, setLockInputs] = useState(true);
   const [candidateMode, setCandidateMode] = useState(false);
   const [highlightCurrentNumber, setHighlightCurrentNumber] = useState(true);
+  const [highlightCandidates, setHighlightCandidates] = useState(true);
   const [highlightCurrentRow, setHighlightCurrentRow] = useState(false);
   const [highlightCurrentCol, setHighlightCurrentCol] = useState(false);
   const [highlightCurrentBox, setHighlightCurrentBox] = useState(false);
@@ -501,6 +514,7 @@ export default function SudokuPage() {
         <LabelledCheckbox label="Show candidates:" value={showCandidates} setValue={setShowCandidates} />
         <LabelledCheckbox label="Candidate mode:" value={candidateMode} setValue={setCandidateMode} />
         <LabelledCheckbox label="Highlight selected number:" value={highlightCurrentNumber} setValue={setHighlightCurrentNumber} />
+        <LabelledCheckbox label="Highlight candidates:" value={highlightCandidates} setValue={setHighlightCandidates} />
         <LabelledCheckbox label="Highlight selected row:" value={highlightCurrentRow} setValue={setHighlightCurrentRow} />
         <LabelledCheckbox label="Highlight selected column:" value={highlightCurrentCol} setValue={setHighlightCurrentCol} />
         <LabelledCheckbox label="Highlight selected box:" value={highlightCurrentBox} setValue={setHighlightCurrentBox} />
@@ -532,6 +546,7 @@ export default function SudokuPage() {
         sudoku={sudoku}
         showCandidates={showCandidates}
         highlightNumber={highlightCurrentNumber ? currentNumber : 0}
+        highlightCandidates={highlightCandidates}
         highlightRow={highlightCurrentRow}
         highlightCol={highlightCurrentCol}
         highlightBox={highlightCurrentBox}
