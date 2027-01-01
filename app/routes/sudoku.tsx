@@ -263,6 +263,7 @@ function sudokuBySAT(
   },
   hintOptions: {
     doPropagation: boolean,
+    maxSearchDepth: number,
   }
 ): {
   errorIndices: Set<number>,
@@ -375,19 +376,16 @@ function sudokuBySAT(
     }
   }
 
-  // Determine existing assignment
-  const assignment: Array<boolean | null> = [];
+  // Add clauses for existing assignment
   for (let r = 0; r < sudoku.n; r++) {
     for (let c = 0; c < sudoku.n; c++) {
       const i = r * sudoku.n + c;
       for (let v = 0; v < sudoku.n; v++) {
+        const ci = i * sudoku.n + v;
         if (sudoku.values[i]) {
-          assignment.push(sudoku.values[i] == (v + 1));
-        } else if (validationOptions.trustCandidates) {
-          const ci = i * sudoku.n + v;
-          assignment.push(sudoku.candidates[ci] ? null : false);
-        } else {
-          assignment.push(null);
+          clauses.push([((sudoku.values[i] - 1 == v) ? +1 : -1) * cellToVar(r, c, v)]);
+        } else if (validationOptions.trustCandidates && !sudoku.candidates[ci]) {
+          clauses.push([-cellToVar(r, c, v)]);
         }
       }
     }
@@ -396,59 +394,129 @@ function sudokuBySAT(
   const errorIndices = new Set<number>();
   const suggestionIndices = new Set<string>(); // Encode Array<number> as string so that hashing works
 
-  // Propagate assignments
-  let propagating = true;
-  while (propagating) {
-    propagating = false;
-    clauses.forEach((clause, ci) => {
-      // Two-watched literal scheme - try to move two unassigned or satisfied literals to the front
-      for (let i = 0; i < Math.min(2, clause.length); i++) {
-        const xi = Math.abs(clause[i]) - 1;
-        if (assignment[xi] == null || assignment[xi] == clause[i] > 0)
-          continue;
-        for (let j = i + 1; j < clause.length; j++) {
-          const xj = Math.abs(clause[j]) - 1;
-          if (assignment[xj] == null || assignment[xj] == clause[j] > 0) {
-            const tmp = clause[i];
-            clause[i] = clause[j];
-            clause[j] = tmp;
-            break;
-          }
-        }
-      }
+  const assignment = new Array<boolean | null>(sudoku.n * sudoku.n * sudoku.n).fill(null);
+  const trace: Array<number> = [];
+  function assign(l: number) {
+    assignment[Math.abs(l) - 1] = l > 0;
+    trace.push(l);
+  }
 
-      // Check whether exactly one literal is unassigned
-      if (clause.length == 1) {
+  // Assign variables based on unit clauses
+  function propagateUnitClauses(): boolean {
+    let propagating = true;
+    while (propagating) {
+      propagating = false;
+      for (let ci = 0; ci < clauses.length; ci++) {
+        const clause = clauses[ci];
+        if (clause.length > 1) continue;
+
         const l = clause[0];
         const x = Math.abs(l) - 1;
         if (assignment[x] == null) {
-          if (hintOptions.doPropagation) {
-            assignment[x] = l > 0;
-            propagating = true;
-          } else {
-            suggestionIndices.add(JSON.stringify([x]));
-          }
-        }
-      } else {
-        const l1 = clause[0];
-        const x1 = Math.abs(l1) - 1;
-        if (assignment[x1] != null)
-          return;
-
-        const l2 = clause[1];
-        const x2 = Math.abs(l2) - 1;
-        if (assignment[x2] == null || assignment[x2] == l2 > 0)
-          return;
-
-        if (hintOptions.doPropagation) {
-          assignment[x1] = l1 > 0;
+          assign(l);
           propagating = true;
-        } else {
-          suggestionIndices.add(JSON.stringify([x1]));
+        } else if (assignment[x] != l > 0) { // Check whether clause is falsified
+          return false;
         }
       }
-    });
+    }
+
+    return true;
   }
+
+  // Propagate assignments
+  function propagate(): boolean {
+    let propagating = true;
+    while (propagating) {
+      propagating = false;
+      for (let ci = 0; ci < clauses.length; ci++) {
+        const clause = clauses[ci];
+        // Two-watched literal scheme - try to move two unassigned or satisfied literals to the front
+        for (let i = 0; i < Math.min(2, clause.length); i++) {
+          const xi = Math.abs(clause[i]) - 1;
+          if (assignment[xi] == null || assignment[xi] == clause[i] > 0)
+            continue;
+          for (let j = i + 1; j < clause.length; j++) {
+            const xj = Math.abs(clause[j]) - 1;
+            if (assignment[xj] == null || assignment[xj] == clause[j] > 0) {
+              const tmp = clause[i];
+              clause[i] = clause[j];
+              clause[j] = tmp;
+              break;
+            }
+          }
+        }
+  
+        // Check whether exactly one literal is unassigned
+        if (clause.length == 1) {
+          const l = clause[0];
+          const x = Math.abs(l) - 1;
+          if (assignment[x] == null) {
+            console.log(`prop from propagate 1: ${l}`);
+            assign(l);
+            propagating = true;
+          } else if (assignment[x] != l > 0) { // Check whether clause is falsified
+            return false;
+          }
+        } else {
+          const l1 = clause[0];
+          const x1 = Math.abs(l1) - 1;
+          if (assignment[x1] != null) {
+            if (assignment[x1] == l1 > 0) // Check whether clause is satisfied
+              continue;
+            else if (assignment[x1] != l1 > 0) // Check whether clause is falsified
+              return false;
+          }
+  
+          const l2 = clause[1];
+          const x2 = Math.abs(l2) - 1;
+          if (assignment[x2] == null || assignment[x2] == l2 > 0)
+            continue;
+
+          assign(l1);
+          propagating = true;
+        }
+      }
+    }
+
+    return true;
+  }
+
+  // Determine initial assignment
+  propagateUnitClauses();
+  
+  // At depth 0, just propagate
+  const initialTraceLength = trace.length;
+  console.log(`initial: ${trace.length}`);
+  propagate();
+  console.log(`post-prop: ${trace.length}`);
+  console.log(trace);
+
+  if (!hintOptions.doPropagation) {
+    for (let i = trace.length - 1; i >= initialTraceLength; i--) {
+      const x = Math.abs(trace[i]) - 1;
+      suggestionIndices.add(JSON.stringify([x]));
+      assignment[x] = null;
+    }
+    trace.splice(initialTraceLength);
+  }
+
+  // // Treat all depths > 0 as depth 1
+  // if (hintOptions.maxSearchDepth > 0) {
+  //   for (let i = 0; i < assignment.length; i++) {
+  //     if (assignment[i] != null) continue;
+
+  //     // Try assigning to true
+  //     assignment[i] = true;
+  //     if (!propagate()) {
+
+  //     }
+
+  //     // Try assigning to false
+  //     assignment[i] = false;
+  //     propagate();
+  //   }
+  // }
 
   // Check for falsified clauses
   clauses.forEach(clause => {
@@ -682,6 +750,7 @@ export default function SudokuPage() {
                 trustCandidates: true,
               }, {
                 doPropagation: false,
+                maxSearchDepth: 0,
               }
             );
             setSuggestionIndex(-1);
@@ -700,6 +769,7 @@ export default function SudokuPage() {
                 trustCandidates: false,
               }, {
                 doPropagation: false,
+                maxSearchDepth: 0,
               }
             );
 
