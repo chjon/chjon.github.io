@@ -73,9 +73,13 @@ function SudokuCellCandidateDisplay({
         classNames.push("selected");
 
       subcellRow.push(
-      <div className={classNames.join(" ")}>
-        <p>{candidates[i] ? i + 1 : null}</p>
-      </div>)
+        <div
+          className={classNames.join(" ")}
+          key={`subcell-${r}-${c}`}
+        >
+          <p>{candidates[i] ? i + 1 : null}</p>
+        </div>
+      )
     }
     subcellRows.push(
       <div
@@ -284,8 +288,18 @@ function sudokuBySAT(
     }
   }
 
-  // Rows cannot contain more than one of the same number
   if (validationOptions.validateRows) {
+    // Each number must appear somewhere in each row
+    for (let r = 0; r < sudoku.n; r++) {
+      for (let v = 0; v < sudoku.n; v++) {
+        const clause: Array<number> = [];
+        for (let c = 0; c < sudoku.n; c++)
+          clause.push(cellToVar(r, c, v));
+        clauses.push(clause);
+      }
+    }
+
+    // Rows cannot contain more than one of the same number
     for (let r = 0; r < sudoku.n; r++) {
       for (let v = 0; v < sudoku.n; v++) {
         for (let c1 = 0; c1 < sudoku.n; c1++) {
@@ -297,8 +311,18 @@ function sudokuBySAT(
     }
   }
 
-  // Columns cannot contain more than one of the same number
   if (validationOptions.validateCols) {
+    // Each number must appear somewhere in each column
+    for (let c = 0; c < sudoku.n; c++) {
+      for (let v = 0; v < sudoku.n; v++) {
+        const clause: Array<number> = [];
+        for (let r = 0; r < sudoku.n; r++)
+          clause.push(cellToVar(r, c, v));
+        clauses.push(clause);
+      }
+    }
+
+    // Columns cannot contain more than one of the same number
     for (let c = 0; c < sudoku.n; c++) {
       for (let v = 0; v < sudoku.n; v++) {
         for (let r1 = 0; r1 < sudoku.n; r1++) {
@@ -310,8 +334,23 @@ function sudokuBySAT(
     }
   }
 
-  // Boxes cannot contain more than one of the same number
   if (validationOptions.validateBoxes) {
+    // Each number must appear somewhere in each box
+    for (let subY = 0; subY < sudoku.boxDims.cols; subY++) {
+      for (let subX = 0; subX < sudoku.boxDims.rows; subX++) {
+        for (let v = 0; v < sudoku.n; v++) {
+          const clause: Array<number> = [];
+          for (let i = 0; i < sudoku.n; i++) {
+            const r = subY * sudoku.boxDims.rows + Math.floor(i / sudoku.boxDims.cols);
+            const c = subX * sudoku.boxDims.cols + i % sudoku.boxDims.cols;
+            clause.push(cellToVar(r, c, v));
+          }
+          clauses.push(clause);
+        }
+      }
+    }
+
+    // Boxes cannot contain more than one of the same number
     for (let subY = 0; subY < sudoku.boxDims.cols; subY++) {
       for (let subX = 0; subX < sudoku.boxDims.rows; subX++) {
         for (let v = 0; v < sudoku.n; v++) {
@@ -354,13 +393,15 @@ function sudokuBySAT(
   let propagating = true;
   while (propagating) {
     propagating = false;
-    clauses.forEach(clause => {
-      // Two-watched literal scheme - try to move two unassigned literals to the front
+    clauses.forEach((clause, ci) => {
+      // Two-watched literal scheme - try to move two unassigned or satisfied literals to the front
       for (let i = 0; i < Math.min(2, clause.length); i++) {
-        if (assignment[Math.abs(clause[i]) - 1] == null)
+        const xi = Math.abs(clause[i]) - 1;
+        if (assignment[xi] == null || assignment[xi] == clause[i] > 0)
           continue;
         for (let j = i + 1; j < clause.length; j++) {
-          if (assignment[Math.abs(clause[j]) - 1] == null) {
+          const xj = Math.abs(clause[j]) - 1;
+          if (assignment[xj] == null || assignment[xj] == clause[j] > 0) {
             const tmp = clause[i];
             clause[i] = clause[j];
             clause[j] = tmp;
@@ -373,8 +414,9 @@ function sudokuBySAT(
       if (clause.length == 1) {
         const l = clause[0];
         const x = Math.abs(l) - 1;
-        if (assignment[x] == null)
+        if (assignment[x] == null) {
           assignment[x] = l > 0;
+        }
       } else {
         const l1 = clause[0];
         const x1 = Math.abs(l1) - 1;
