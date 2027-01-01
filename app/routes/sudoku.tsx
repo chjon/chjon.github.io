@@ -102,6 +102,7 @@ function SudokuDisplay(
     highlightBox,
     selectedIndex,
     errorIndices,
+    hint,
     onClick,
   }: {
     sudoku: SudokuData,
@@ -112,7 +113,8 @@ function SudokuDisplay(
     highlightCol: boolean,
     highlightBox: boolean,
     selectedIndex: number,
-    errorIndices: Set<number>
+    errorIndices: Set<number>,
+    hint: Array<number>,
     onClick: (r: number, c: number) => void
   }
 ) {
@@ -121,6 +123,7 @@ function SudokuDisplay(
   const selectedCol = selectedIndex % sudoku.n;
   const selectedSubX = Math.floor(selectedCol / boxDims.cols);
   const selectedSubY = Math.floor(selectedRow / boxDims.rows);
+  const hintIndices = new Set(hint.map(i => Math.floor(i / sudoku.n)));
 
   const boxRows: Array<React.JSX.Element> = [];
   for (let subY = 0; subY < boxDims.cols; subY++) {
@@ -141,6 +144,7 @@ function SudokuDisplay(
           ];
 
           if (errorIndices.has(i)) classNames.push("error");
+          if (hintIndices.has(i)) classNames.push("hint");
           if (i == selectedIndex) classNames.push("selected");
           if (
             highlightNumber && cellInfo.value == highlightNumber ||
@@ -256,6 +260,9 @@ function sudokuBySAT(
     validateCols: boolean,
     validateBoxes: boolean,
     trustCandidates: boolean,
+  },
+  hintOptions: {
+    doPropagation: boolean,
   }
 ): {
   errorIndices: Set<number>,
@@ -387,7 +394,7 @@ function sudokuBySAT(
   }
 
   const errorIndices = new Set<number>();
-  const suggestionIndices: Array<Array<number>> = [];
+  const suggestionIndices = new Set<string>(); // Encode Array<number> as string so that hashing works
 
   // Propagate assignments
   let propagating = true;
@@ -415,7 +422,12 @@ function sudokuBySAT(
         const l = clause[0];
         const x = Math.abs(l) - 1;
         if (assignment[x] == null) {
-          assignment[x] = l > 0;
+          if (hintOptions.doPropagation) {
+            assignment[x] = l > 0;
+            propagating = true;
+          } else {
+            suggestionIndices.add(JSON.stringify([x]));
+          }
         }
       } else {
         const l1 = clause[0];
@@ -428,8 +440,12 @@ function sudokuBySAT(
         if (assignment[x2] == null || assignment[x2] == l2 > 0)
           return;
 
-        assignment[x1] = l1 > 0;
-        propagating = true;
+        if (hintOptions.doPropagation) {
+          assignment[x1] = l1 > 0;
+          propagating = true;
+        } else {
+          suggestionIndices.add(JSON.stringify([x1]));
+        }
       }
     });
   }
@@ -451,7 +467,7 @@ function sudokuBySAT(
   return {
     errorIndices: errorIndices,
     candidates: assignment.map(b => b == null ? true : b),
-    suggestionIndices,
+    suggestionIndices: Array.from(suggestionIndices).map(s => JSON.parse(s) as Array<number>),
   };
 }
 
@@ -464,6 +480,8 @@ export default function SudokuPage() {
   const [locked, setLocked] = useState(initializeValuesForBoxDimensions(boxDims, false));
   const [selectedIndex, setSelectedIndex] = useState(-1);
   const [errorIndices, setErrorIndices] = useState(new Set<number>());
+  const [suggestions, setSuggestions] = useState([] as Array<Array<number>>);
+  const [suggestionIndex, setSuggestionIndex] = useState(-1);
 
   // Settings
   const [currentNumber, setCurrentNumber] = useState(1);
@@ -624,8 +642,12 @@ export default function SudokuPage() {
                 validateCols,
                 validateBoxes,
                 trustCandidates: true,
+              }, {
+                doPropagation: true,
               }
             );
+            setSuggestionIndex(-1);
+            setSuggestions([]);
             setCandidates(candidates);
 
             // If there is only one candidate in a cell, set the cell to the candidate value
@@ -652,12 +674,32 @@ export default function SudokuPage() {
         <a
           className="button"
           onClick={() => {
+            const { suggestionIndices } = sudokuBySAT(
+              sudoku, {
+                validateRows,
+                validateCols,
+                validateBoxes,
+                trustCandidates: true,
+              }, {
+                doPropagation: false,
+              }
+            );
+            setSuggestionIndex(-1);
+            setSuggestions(suggestionIndices);
+          }}
+        >Generate hints</a>
+
+        <a
+          className="button"
+          onClick={() => {
             const { errorIndices } = sudokuBySAT(
               sudoku, {
                 validateRows,
                 validateCols,
                 validateBoxes,
                 trustCandidates: false,
+              }, {
+                doPropagation: false,
               }
             );
 
@@ -687,6 +729,13 @@ export default function SudokuPage() {
             setLocked(initializeValuesForBoxDimensions(boxDims, false));
           }}
         >Reset all</a>
+
+        <a
+          className="button"
+          onClick={() => {
+            setSuggestionIndex((suggestionIndex + 1) % suggestions.length);
+          }}
+        >See hint ({suggestionIndex + 1}/{suggestions.length})</a>
       </div>
     </div>
     <div className="pane">
@@ -700,6 +749,7 @@ export default function SudokuPage() {
         highlightBox={highlightCurrentBox}
         selectedIndex={selectedIndex}
         errorIndices={errorIndices}
+        hint={suggestionIndex == -1 ? [] : suggestions[suggestionIndex]}
         onClick={
           (r: number, c: number) => {
             const i = r * sudoku.n + c;

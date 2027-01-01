@@ -108,6 +108,10 @@ p {
   color: red;
 }
 
+.cell.hint {
+  background-color: gold;
+}
+
 .subcell-row {
   flex: 0;
   display: flex;
