@@ -23,7 +23,7 @@ p {
   margin: 0;
 }
 
-.column {
+.pane {
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -32,11 +32,18 @@ p {
   gap: 1em;
 }
 
-.row {
+.column {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+
+
+.form-row {
   width: 100%;
   display: flex;
   flex-direction: row;
-  justify-content: flex-start;
+  justify-content: space-between;
   align-items: center;
   gap: 1em;
 }
@@ -98,6 +105,10 @@ p {
   background-color: #7ed2fa;
 }
 
+.cell.error {
+  color: red;
+}
+
 .subcell-row {
   flex: 1;
   width: 100%;
@@ -148,4 +159,16 @@ p {
 
 .checkbox.selected {
   background-color: gold;
+}
+
+.button {
+  margin: 1em;
+  padding: 0.5em;
+  border: 1px solid black;
+  border-radius: 2em;
+  background-color: #EEEEEE;
+}
+
+.button:hover {
+  background-color: #DDDDDD;
 }

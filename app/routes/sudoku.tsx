@@ -2,6 +2,11 @@ import type React from "react";
 import "../css/sudoku.css"
 import { useCallback, useEffect, useState } from "react";
 
+type Dimensions = {
+  rows: number;
+  cols: number;
+}
+
 class SudokuData {
   n: number;
   boxDims: { rows: number, cols: number };
@@ -85,6 +90,7 @@ function SudokuDisplay(
     highlightCol,
     highlightBox,
     selectedIndex,
+    errorIndices,
     onClick,
   }: {
     sudoku: SudokuData,
@@ -94,6 +100,7 @@ function SudokuDisplay(
     highlightCol: boolean,
     highlightBox: boolean,
     selectedIndex: number,
+    errorIndices: Set<number>
     onClick: (r: number, c: number) => void
   }
 ) {
@@ -121,6 +128,7 @@ function SudokuDisplay(
             cellInfo.value ? "known" : "unknown"
           ];
 
+          if (errorIndices.has(i)) classNames.push("error");
           if (i == selectedIndex) classNames.push("selected");
           if (
             highlightNumber && cellInfo.value == highlightNumber ||
@@ -192,11 +200,6 @@ function NumberBar({
   return <div className="numberBar">{cells}</div>
 }
 
-type Dimensions = {
-  rows: number;
-  cols: number;
-}
-
 function initializeValuesForBoxDimensions<T>(dims: Dimensions, initialValue: T): Array<T> {
   const n = dims.rows * dims.cols;
   return new Array<number>(n * n).map(_ => initialValue);
@@ -216,13 +219,142 @@ function LabelledCheckbox({
   value: boolean,
   setValue: (v: boolean) => void
 }) {
-  return <div className="row">
+  return <div className="form-row">
     <label>{label}</label>
     <p
       className={`checkbox ${value ? "selected" : "unselected"}`}
       onClick={(e) => setValue(!value)}
     >{value ? "✔" : "✗"}</p>
   </div>
+}
+
+/**
+ * Map Sudoku to SAT
+ * @param sudoku 
+ * @param validationOptions 
+ */
+function validateSudoku(
+  sudoku: SudokuData,
+  validationOptions: {
+    validateRows: boolean,
+    validateCols: boolean,
+    validateBoxes: boolean,
+    trustCandidates: boolean,
+  }
+): {
+  errorIndices: Set<number>,
+  suggestionIndices: Array<Array<number>>
+} {
+  // Variable mapping
+  const cellToVar = (r: number, c: number, v: number) => {
+    return ((r * sudoku.n) + c) * sudoku.n + v + 1;
+  };
+
+  // Encode Sudoku as SAT
+  const clauses: Array<Array<number>> = [];
+
+  // Each cell must contain exactly one number
+  for (let r = 0; r < sudoku.n; r++) {
+    for (let c = 0; c < sudoku.n; c++) {
+      // Each cell must contain a number
+      const clause: Array<number> = [];
+      for (let v = 0; v < sudoku.n; v++)
+        clause.push(cellToVar(r, c, v));
+      clauses.push(clause);
+      
+      // Cells cannot contain more than one number
+      for (let v1 = 0; v1 < sudoku.n; v1++) {
+        for (let v2 = v1 + 1; v2 < sudoku.n; v2++) {
+          clauses.push([-cellToVar(r, c, v1), -cellToVar(r, c, v2)]);
+        }
+      }
+    }
+  }
+
+  // Rows cannot contain more than one of the same number
+  if (validationOptions.validateRows) {
+    for (let r = 0; r < sudoku.n; r++) {
+      for (let v = 0; v < sudoku.n; v++) {
+        for (let c1 = 0; c1 < sudoku.n; c1++) {
+          for (let c2 = c1 + 1; c2 < sudoku.n; c2++) {
+            clauses.push([-cellToVar(r, c1, v), -cellToVar(r, c2, v)]);
+          }
+        }
+      }
+    }
+  }
+
+  // Columns cannot contain more than one of the same number
+  if (validationOptions.validateCols) {
+    for (let c = 0; c < sudoku.n; c++) {
+      for (let v = 0; v < sudoku.n; v++) {
+        for (let r1 = 0; r1 < sudoku.n; r1++) {
+          for (let r2 = r1 + 1; r2 < sudoku.n; r2++) {
+            clauses.push([-cellToVar(r1, c, v), -cellToVar(r2, c, v)]);
+          }
+        }
+      }
+    }
+  }
+
+  // Boxes cannot contain more than one of the same number
+  if (validationOptions.validateBoxes) {
+    for (let subY = 0; subY < sudoku.boxDims.cols; subY++) {
+      for (let subX = 0; subX < sudoku.boxDims.rows; subX++) {
+        for (let v = 0; v < sudoku.n; v++) {
+          for (let i1 = 0; i1 < sudoku.n; i1++) {
+            const r1 = subY * sudoku.boxDims.rows + Math.floor(i1 / sudoku.boxDims.cols);
+            const c1 = subX * sudoku.boxDims.cols + i1 % sudoku.boxDims.cols;
+            for (let i2 = i1 + 1; i2 < sudoku.n; i2++) {
+              const r2 = subY * sudoku.boxDims.rows + Math.floor(i2 / sudoku.boxDims.cols);
+              const c2 = subX * sudoku.boxDims.cols + i2 % sudoku.boxDims.cols;
+              clauses.push([-cellToVar(r1, c1, v), -cellToVar(r2, c2, v)]);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // Determine existing assignment
+  const assignment: Array<boolean | null> = [];
+  for (let r = 0; r < sudoku.n; r++) {
+    for (let c = 0; c < sudoku.n; c++) {
+      const i = r * sudoku.n + c;
+      for (let v = 0; v < sudoku.n; v++) {
+        if (sudoku.values[i]) {
+          assignment.push(sudoku.values[i] == (v + 1));
+        } else if (validationOptions.trustCandidates) {
+          const ci = i * sudoku.n + v;
+          assignment.push(sudoku.candidates[ci] ? null : false);
+        } else {
+          assignment.push(null);
+        }
+      }
+    }
+  }
+
+  const errorIndices = new Set<number>();
+  const suggestionIndices: Array<Array<number>> = [];
+
+  // Check for falsified clauses
+  clauses.forEach(clause => {
+    for (let l of clause) {
+      const x = Math.abs(l) - 1;
+      if (assignment[x] == null || assignment[x] == (l > 0)) return;
+    }
+
+    // If we made it here, every literal in the clause is false
+    for (let l of clause) {
+      const x = Math.abs(l) - 1;
+      errorIndices.add(Math.floor(x / sudoku.n));
+    }
+  });
+
+  return {
+    errorIndices: errorIndices,
+    suggestionIndices,
+  };
 }
 
 export default function SudokuPage() {
@@ -233,6 +365,7 @@ export default function SudokuPage() {
   const [candidates, setCandidates] = useState(initializeCandidatesForBoxDimensions(boxDims));
   const [locked, setLocked] = useState(initializeValuesForBoxDimensions(boxDims, false));
   const [selectedIndex, setSelectedIndex] = useState(-1);
+  const [errorIndices, setErrorIndices] = useState(new Set<number>());
 
   // Settings
   const [currentNumber, setCurrentNumber] = useState(1);
@@ -245,6 +378,11 @@ export default function SudokuPage() {
   const [highlightCurrentCol, setHighlightCurrentCol] = useState(false);
   const [highlightCurrentBox, setHighlightCurrentBox] = useState(false);
 
+  // Solver tools
+  const [validateRows, setValidateRows] = useState(false);
+  const [validateCols, setValidateCols] = useState(false);
+  const [validateBoxes, setValidateBoxes] = useState(false);
+
   // Event handlers
   const tryUpdateCellValue = (i: number, v: number) => {
     if (i < 0) return;
@@ -256,6 +394,7 @@ export default function SudokuPage() {
       if (lockInputs)
         locked[i] = values[i] != 0;
       
+      errorIndices.clear();
       setValues(Array.from(values));
       setLocked(Array.from(locked));
     } else if (v && !values[i]) {
@@ -318,11 +457,11 @@ export default function SudokuPage() {
 
   const sudoku = new SudokuData(boxDims, values, candidates, locked);
   return <>
-    <div className="column">
+    <div className="pane">
       <h1>Sudoku</h1>
       <div>
         <h2>Settings</h2>
-        <div className="row">
+        <div className="form-row">
           <label>Box rows:</label>
           <input
             id="numBoxRows"
@@ -338,7 +477,7 @@ export default function SudokuPage() {
           />
         </div>
 
-        <div className="row">
+        <div className="form-row">
           <label>Box columns:</label>
           <input
             id="numBoxCols"
@@ -366,8 +505,29 @@ export default function SudokuPage() {
         <LabelledCheckbox label="Highlight selected column:" value={highlightCurrentCol} setValue={setHighlightCurrentCol} />
         <LabelledCheckbox label="Highlight selected box:" value={highlightCurrentBox} setValue={setHighlightCurrentBox} />
       </div>
+      <div className="column">
+        <h2>Tools</h2>
+        <LabelledCheckbox label="Check rows" value={validateRows} setValue={setValidateRows} />
+        <LabelledCheckbox label="Check columns" value={validateCols} setValue={setValidateCols} />
+        <LabelledCheckbox label="Check boxes" value={validateBoxes} setValue={setValidateBoxes} />
+        <a
+          className="button"
+          onClick={() => {
+            const { errorIndices, suggestionIndices } = validateSudoku(
+              sudoku, {
+                validateRows,
+                validateCols,
+                validateBoxes,
+                trustCandidates: false,
+              }
+            );
+
+            setErrorIndices(errorIndices);
+          }}
+        >Validate sudoku</a>
+      </div>
     </div>
-    <div className="column">
+    <div className="pane">
       <SudokuDisplay
         sudoku={sudoku}
         showCandidates={showCandidates}
@@ -376,6 +536,7 @@ export default function SudokuPage() {
         highlightCol={highlightCurrentCol}
         highlightBox={highlightCurrentBox}
         selectedIndex={selectedIndex}
+        errorIndices={errorIndices}
         onClick={
           (r: number, c: number) => {
             const i = r * sudoku.n + c;
