@@ -125,7 +125,7 @@ p {
   justify-content: center;
   align-items: center;
 
-  margin: var(--subcell-gap);
+  margin: calc(var(--subcell-gap) / 2);
 }
 
 .subcell.selected {
@@ -165,11 +165,13 @@ p {
 }
 
 .button {
-  margin: 1em;
   padding: 0.5em;
   border: 1px solid black;
   border-radius: 2em;
   background-color: #EEEEEE;
+  display: flex;
+  justify-content: center;
+  align-items: center;
 }
 
 .button:hover {
