@@ -781,6 +781,8 @@ export default function SudokuPage() {
           className="button"
           onClick={() => {
             setCandidates(initializeCandidatesForBoxDimensions(boxDims));
+            setSuggestionIndex(-1);
+            setSuggestions([]);
           }}
         >Reset candidates</a>
 
@@ -788,6 +790,8 @@ export default function SudokuPage() {
           className="button"
           onClick={() => {
             setValues(values.map((v, i) => locked[i] ? v : 0));
+            setSuggestionIndex(-1);
+            setSuggestions([]);
           }}
         >Reset values</a>
 
