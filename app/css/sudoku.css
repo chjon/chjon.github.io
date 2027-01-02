@@ -133,6 +133,10 @@ p {
 }
 
 .subcell.selected {
+  background-color: #7ed2fa;
+}
+
+.subcell.hint {
   background-color: gold;
 }
 

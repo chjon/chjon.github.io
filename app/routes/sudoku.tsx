@@ -58,10 +58,14 @@ function SudokuCellCandidateDisplay({
   boxDims,
   candidates,
   highlightCandidateNumber,
+  baseIndex,
+  hintIndices,
 }: {
   boxDims: Dimensions,
   candidates: Array<boolean>,
   highlightCandidateNumber: number,
+  baseIndex: number,
+  hintIndices: Set<number>,
 }) {
   const subcellRows: Array<React.JSX.Element> = [];
   for (let r = 0; r < boxDims.rows; r++) {
@@ -71,6 +75,8 @@ function SudokuCellCandidateDisplay({
       const classNames: Array<string> = ["subcell"];
       if (candidates[i] && i + 1 == highlightCandidateNumber)
         classNames.push("selected");
+      if (hintIndices.has(baseIndex + i))
+        classNames.push("hint");
 
       subcellRow.push(
         <div
@@ -123,7 +129,7 @@ function SudokuDisplay(
   const selectedCol = selectedIndex % sudoku.n;
   const selectedSubX = Math.floor(selectedCol / boxDims.cols);
   const selectedSubY = Math.floor(selectedRow / boxDims.rows);
-  const hintIndices = new Set(hint.map(i => Math.floor(i / sudoku.n)));
+  const hintIndices = new Set(hint);
 
   const boxRows: Array<React.JSX.Element> = [];
   for (let subY = 0; subY < boxDims.cols; subY++) {
@@ -144,7 +150,7 @@ function SudokuDisplay(
           ];
 
           if (errorIndices.has(i)) classNames.push("error");
-          if (hintIndices.has(i)) classNames.push("hint");
+          // if (hintIndices.has(i)) classNames.push("hint");
           if (i == selectedIndex) classNames.push("selected");
           if (
             highlightNumber && cellInfo.value == highlightNumber ||
@@ -167,6 +173,8 @@ function SudokuDisplay(
                     boxDims={boxDims}
                     candidates={cellInfo.candidates}
                     highlightCandidateNumber={highlightCandidates ? highlightNumber : 0}
+                    baseIndex={i * sudoku.n}
+                    hintIndices={hintIndices}
                   />
                   : null
             }
@@ -264,6 +272,7 @@ function sudokuBySAT(
   hintOptions: {
     doPropagation: boolean,
     maxSearchDepth: number,
+    maxPropagationDepth: number | null,
   }
 ): {
   errorIndices: Set<number>,
@@ -402,7 +411,7 @@ function sudokuBySAT(
   }
 
   // Assign variables based on unit clauses
-  function propagateUnitClauses(): boolean {
+  function propagateUnitClauses(): number | null {
     let propagating = true;
     while (propagating) {
       propagating = false;
@@ -416,19 +425,22 @@ function sudokuBySAT(
           assign(l);
           propagating = true;
         } else if (assignment[x] != l > 0) { // Check whether clause is falsified
-          return false;
+          return ci;
         }
       }
     }
 
-    return true;
+    return null;
   }
 
   // Propagate assignments
-  function propagate(): boolean {
+  // Return the index of the conflict clause
+  function propagate(maxPropDepth: number): number | null {
     let propagating = true;
-    while (propagating) {
+    let propDepth = 0;
+    while (propagating && propDepth < maxPropDepth) {
       propagating = false;
+      propDepth++;
       for (let ci = 0; ci < clauses.length; ci++) {
         const clause = clauses[ci];
         // Two-watched literal scheme - try to move two unassigned or satisfied literals to the front
@@ -456,7 +468,7 @@ function sudokuBySAT(
             assign(l);
             propagating = true;
           } else if (assignment[x] != l > 0) { // Check whether clause is falsified
-            return false;
+            return ci;
           }
         } else {
           const l1 = clause[0];
@@ -465,7 +477,7 @@ function sudokuBySAT(
             if (assignment[x1] == l1 > 0) // Check whether clause is satisfied
               continue;
             else if (assignment[x1] != l1 > 0) // Check whether clause is falsified
-              return false;
+              return ci;
           }
   
           const l2 = clause[1];
@@ -479,7 +491,7 @@ function sudokuBySAT(
       }
     }
 
-    return true;
+    return null;
   }
 
   // Determine initial assignment
@@ -487,13 +499,13 @@ function sudokuBySAT(
   
   // At depth 0, just propagate
   const initialTraceLength = trace.length;
-  console.log(`initial: ${trace.length}`);
-  propagate();
-  console.log(`post-prop: ${trace.length}`);
-  console.log(trace);
+  const maxPropDepth = hintOptions.maxPropagationDepth == null
+    ? sudoku.candidates.length
+    : hintOptions.maxPropagationDepth;
+  propagate(maxPropDepth);
 
   if (!hintOptions.doPropagation) {
-    for (let i = trace.length - 1; i >= initialTraceLength; i--) {
+    for (let i = initialTraceLength; i < trace.length; i++) {
       const x = Math.abs(trace[i]) - 1;
       suggestionIndices.add(JSON.stringify([x]));
       assignment[x] = null;
@@ -501,22 +513,32 @@ function sudokuBySAT(
     trace.splice(initialTraceLength);
   }
 
-  // // Treat all depths > 0 as depth 1
-  // if (hintOptions.maxSearchDepth > 0) {
-  //   for (let i = 0; i < assignment.length; i++) {
-  //     if (assignment[i] != null) continue;
+  // Treat all depths > 0 as depth 1
+  if (hintOptions.maxSearchDepth > 0) {
+    for (let i = 0; i < assignment.length; i++) {
+      if (assignment[i] != null) continue;
 
-  //     // Try assigning to true
-  //     assignment[i] = true;
-  //     if (!propagate()) {
+      // Try assigning to true
+      assignment[i] = true;
+      trace.push(i + 1);
+      const conflictClause = propagate(maxPropDepth);
+      for (let j = trace.length - 1; j >= initialTraceLength; j--) {
+        const x = Math.abs(trace[j]) - 1;
+        assignment[x] = null;
+      }
+      trace.splice(initialTraceLength);
 
-  //     }
-
-  //     // Try assigning to false
-  //     assignment[i] = false;
-  //     propagate();
-  //   }
-  // }
+      if (conflictClause != null) {
+        const suggestion = new Set(
+          clauses[conflictClause]
+            .map(l => Math.abs(l) - 1)
+            .filter(x => assignment[x] == null)
+        );
+        suggestion.add(i);
+        suggestionIndices.add(JSON.stringify(Array.from(suggestion)));
+      }
+    }
+  }
 
   // Check for falsified clauses
   clauses.forEach(clause => {
@@ -567,6 +589,8 @@ export default function SudokuPage() {
   const [validateRows, setValidateRows] = useState(true);
   const [validateCols, setValidateCols] = useState(true);
   const [validateBoxes, setValidateBoxes] = useState(true);
+  const [maxSearchDepth, setMaxSearchDepth] = useState(0);
+  const [maxPropagationDepth, setMaxPropagationDepth] = useState(1);
 
   // Event handlers
   const tryUpdateCellValue = (i: number, v: number) => {
@@ -696,6 +720,30 @@ export default function SudokuPage() {
         <LabelledCheckbox label="Check rows" value={validateRows} setValue={setValidateRows} />
         <LabelledCheckbox label="Check columns" value={validateCols} setValue={setValidateCols} />
         <LabelledCheckbox label="Check boxes" value={validateBoxes} setValue={setValidateBoxes} />
+        <div className="form-row">
+          <label>Max search depth:</label>
+          <input
+            id="numBoxCols"
+            type="number"
+            aria-label="Okay"
+            min={0}
+            max={1}
+            value={maxSearchDepth}
+            onChange={(e) => setMaxSearchDepth(parseInt(e.target.value))}
+          />
+        </div>
+        <div className="form-row">
+          <label>Max propagation depth:</label>
+          <input
+            id="numBoxCols"
+            type="number"
+            aria-label="Okay"
+            min={0}
+            max={boxDims.rows * boxDims.cols}
+            value={maxPropagationDepth}
+            onChange={(e) => setMaxPropagationDepth(parseInt(e.target.value))}
+          />
+        </div>
       </div>
     </div>
     <div className="pane">
@@ -712,6 +760,8 @@ export default function SudokuPage() {
                 trustCandidates: true,
               }, {
                 doPropagation: true,
+                maxSearchDepth: 0,
+                maxPropagationDepth: null,
               }
             );
             setSuggestionIndex(-1);
@@ -750,7 +800,8 @@ export default function SudokuPage() {
                 trustCandidates: true,
               }, {
                 doPropagation: false,
-                maxSearchDepth: 0,
+                maxSearchDepth: maxSearchDepth,
+                maxPropagationDepth: maxPropagationDepth,
               }
             );
             setSuggestionIndex(-1);
@@ -770,6 +821,7 @@ export default function SudokuPage() {
               }, {
                 doPropagation: false,
                 maxSearchDepth: 0,
+                maxPropagationDepth: 0,
               }
             );
 
@@ -801,6 +853,8 @@ export default function SudokuPage() {
             setValues(initializeValuesForBoxDimensions(boxDims, 0));
             setCandidates(initializeCandidatesForBoxDimensions(boxDims));
             setLocked(initializeValuesForBoxDimensions(boxDims, false));
+            setSuggestionIndex(-1);
+            setSuggestions([]);
           }}
         >Reset all</a>
 
@@ -823,7 +877,7 @@ export default function SudokuPage() {
         highlightBox={highlightCurrentBox}
         selectedIndex={selectedIndex}
         errorIndices={errorIndices}
-        hint={suggestionIndex == -1 ? [] : suggestions[suggestionIndex]}
+        hint={suggestions[suggestionIndex] || []}
         onClick={
           (r: number, c: number) => {
             const i = r * sudoku.n + c;
