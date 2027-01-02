@@ -404,9 +404,21 @@ function sudokuBySAT(
   const suggestionIndices = new Set<string>(); // Encode Array<number> as string so that hashing works
 
   const assignment = new Array<boolean | null>(sudoku.n * sudoku.n * sudoku.n).fill(null);
+  const decisionLevels = new Array<number | null>(sudoku.n * sudoku.n * sudoku.n).fill(null);
+  const reason = new Array<number | null>(sudoku.n * sudoku.n * sudoku.n).fill(null);
   const trace: Array<number> = [];
-  function assign(l: number) {
-    assignment[Math.abs(l) - 1] = l > 0;
+  const decisionIndices: Array<number> = []; // Indices in `trace` that are decision variables
+  function assign(l: number, reasonClause: number | null) {
+    const x = Math.abs(l) - 1;
+    assignment[x] = l > 0;
+
+    if (reasonClause == null) {
+      decisionIndices.push(trace.length);
+    } else {
+      reason[x] = reasonClause;
+    }
+
+    decisionLevels[x] = decisionIndices.length;
     trace.push(l);
   }
 
@@ -422,7 +434,7 @@ function sudokuBySAT(
         const l = clause[0];
         const x = Math.abs(l) - 1;
         if (assignment[x] == null) {
-          assign(l);
+          assign(l, ci);
           propagating = true;
         } else if (assignment[x] != l > 0) { // Check whether clause is falsified
           return ci;
@@ -464,8 +476,7 @@ function sudokuBySAT(
           const l = clause[0];
           const x = Math.abs(l) - 1;
           if (assignment[x] == null) {
-            console.log(`prop from propagate 1: ${l}`);
-            assign(l);
+            assign(l, ci);
             propagating = true;
           } else if (assignment[x] != l > 0) { // Check whether clause is falsified
             return ci;
@@ -485,7 +496,7 @@ function sudokuBySAT(
           if (assignment[x2] == null || assignment[x2] == l2 > 0)
             continue;
 
-          assign(l1);
+          assign(l1, ci);
           propagating = true;
         }
       }
@@ -509,6 +520,7 @@ function sudokuBySAT(
       const x = Math.abs(trace[i]) - 1;
       suggestionIndices.add(JSON.stringify([x]));
       assignment[x] = null;
+      reason[x] = null;
     }
     trace.splice(initialTraceLength);
   }
@@ -519,24 +531,44 @@ function sudokuBySAT(
       if (assignment[i] != null) continue;
 
       // Try assigning to true
-      assignment[i] = true;
-      trace.push(i + 1);
-      const conflictClause = propagate(maxPropDepth);
-      for (let j = trace.length - 1; j >= initialTraceLength; j--) {
-        const x = Math.abs(trace[j]) - 1;
-        assignment[x] = null;
-      }
-      trace.splice(initialTraceLength);
+      assign(i + 1, null);
+      const conflictClauseIndex = propagate(maxPropDepth);
 
-      if (conflictClause != null) {
-        const suggestion = new Set(
-          clauses[conflictClause]
+      if (conflictClauseIndex != null) {
+        // Walk along conflict graph to build hint
+        const conflictReasons = new Set([conflictClauseIndex]);
+        const workList = [conflictClauseIndex];
+        const suggestion = new Set<number>();
+        while (workList.length > 0) {
+          const ci = workList.pop();
+          const conflictClause = clauses[ci!];
+          conflictClause
             .map(l => Math.abs(l) - 1)
-            .filter(x => assignment[x] == null)
-        );
+            .forEach(x => {
+              if (decisionLevels[x] != decisionIndices.length) return;
+              
+              suggestion.add(x);
+
+              const rci = reason[x];
+              if (rci != null && !conflictReasons.has(rci)) {
+                conflictReasons.add(rci);
+                workList.push(rci);
+              }
+            });
+        }
+
         suggestion.add(i);
         suggestionIndices.add(JSON.stringify(Array.from(suggestion)));
       }
+
+      // Undo assignment
+      for (let j = trace.length - 1; j >= initialTraceLength; j--) {
+        const x = Math.abs(trace[j]) - 1;
+        assignment[x] = null;
+        reason[x] = null;
+      }
+      trace.splice(initialTraceLength);
+      decisionIndices.pop();
     }
   }
 
@@ -739,7 +771,7 @@ export default function SudokuPage() {
             type="number"
             aria-label="Okay"
             min={0}
-            max={boxDims.rows * boxDims.cols}
+            max={sudoku.candidates.length}
             value={maxPropagationDepth}
             onChange={(e) => setMaxPropagationDepth(parseInt(e.target.value))}
           />
